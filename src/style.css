@@ -37,6 +37,7 @@ h1{font-size:1.65rem;font-weight:800;margin:2px 0 0;letter-spacing:.02em}
 .z1{background:var(--z1)}.z2{background:var(--z2)}.z3{background:var(--z3)}.z4{background:var(--z4)}.z5{background:var(--z5)}.z6{background:var(--z6)}[hidden]{display:none!important}
 .pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:10px}
 .pad button{padding:8px;font-size:1.2rem}
+.controls-help{text-align:center;margin-top:8px}.controls-help kbd{font:inherit;font-weight:800;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--bg);color:var(--ink)}
 .foe{font-size:3.4rem;text-align:center;line-height:1.1}
 .hit{animation:hit .3s}
 @keyframes hit{50%{transform:translateX(8px) rotate(4deg)}}

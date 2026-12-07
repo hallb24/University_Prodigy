@@ -139,7 +139,8 @@ function mv(dr,dc){
   if(mon[k]&&mon[k].alive)startBattle(k);
 }
 document.addEventListener('keydown',e=>{
-  if(B||e.target.tagName==='INPUT')return;
+  if(B||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.key.toLowerCase()==='i'){e.preventDefault();toggleInventory();return;}
   const m={ArrowUp:[-1,0],w:[-1,0],ArrowDown:[1,0],s:[1,0],ArrowLeft:[0,-1],a:[0,-1],ArrowRight:[0,1],d:[0,1]}[e.key];
   if(m){e.preventDefault();mv(...m);}
 });
@@ -207,8 +208,10 @@ $('hintb').onclick=()=>{if(cur&&!cur.done){$('fb').className='';$('fb').textCont
 $('report').onclick=async()=>{if(!cur)return;const report=`DiffEq Quest question report\nTopic: ${cur.g.name}\nQuestion: ${cur.q}\n${cur.done?`Answer shown: ${cur.opts?cur.ans:cur.num}\n`:''}Hint: ${cur.hint}`;try{await navigator.clipboard.writeText(report);$('fb').textContent='Question details copied. Share them with the game maintainer for review.';}catch{$('fb').textContent=report;}};
 $('fifty').onclick=()=>{if(!cur||cur.done||B.f||!cur.opts)return;B.f=1;$('fifty').hidden=true;[...$('opts').children].filter(b=>b.textContent!==cur.ans).slice(0,2).forEach(b=>b.hidden=true);};
 populateStudy();init();drawInventory();draw();msg('Story: You are Nia, apprentice cartographer. The Null is erasing Axiom Reach from the Atlas. Explore the open map, clear six dungeons, and restore the keystones before the world disappears.');$('study-start').onclick=startStudy;
-$('inventory-open').onclick=()=>{if(B||!$('study-select').hidden)return;document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('battle').hidden=true;$('inventory-screen').hidden=false;drawInventory();};
-$('inventory-back').onclick=()=>{$('inventory-screen').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);};
+function toggleInventory(){if(B||!$('study-select').hidden)return;if($('inventory-screen').hidden){document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('battle').hidden=true;$('inventory-screen').hidden=false;drawInventory();}else closeInventory();}
+function closeInventory(){$('inventory-screen').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);}
+$('inventory-open').onclick=toggleInventory;
+$('inventory-back').onclick=closeInventory;
 $('study-open').onclick=()=>{document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('study-select').hidden=false;};
 $('study-back').onclick=()=>{$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);};
 $('reset').onclick=()=>{if(confirm('Reset all saved MATH 2Z03 progress on this browser?')){localStorage.removeItem(SAVE);stats={};study=null;dungeonRun=null;B=null;$('battle').hidden=true;$('inventory-screen').hidden=true;$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('world').hidden=false;init();drawInventory();draw();msg('Progress reset.');}};
