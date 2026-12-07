@@ -46,16 +46,21 @@ function draw(){
   $('mast').innerHTML=GEN.filter(g=>g.z===zz).map(g=>{const a=Math.round(acc(g)*100);return `<div class="m"><span>${g.name}</span><div class="bar"><i style="width:${a}%"></i></div><span>${a}%</span></div>`}).join('');
 }
 function drawOverworld(){
-  let h='';
-  M.forEach((row,r)=>[...row].forEach((ch,c)=>{
-    const k=r+','+c,z=zoneOf(r,c);let s='',kind='floor';
+  let h='';const currentZone=zoneOf(P.r,P.c),visibleGates=new Set(),visibleCells=[];
+  M.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='G'&&[[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc])=>zoneOf(r+dr,c+dc)===currentZone))visibleGates.add(`${r},${c}`);}));
+  M.forEach((row,r)=>[...row].forEach((ch,c)=>{if(zoneOf(r,c)===currentZone||visibleGates.has(`${r},${c}`))visibleCells.push([r,c]);}));
+  const r0=Math.min(...visibleCells.map(x=>x[0])),r1=Math.max(...visibleCells.map(x=>x[0])),c0=Math.min(...visibleCells.map(x=>x[1])),c1=Math.max(...visibleCells.map(x=>x[1]));
+  $('grid').style.gridTemplateColumns=`repeat(${c1-c0+1},minmax(0,1fr))`;$('grid').style.gridTemplateRows=`repeat(${r1-r0+1},minmax(0,1fr))`;
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
+    const ch=M[r][c],k=r+','+c,z=zoneOf(r,c),visible=z===currentZone||visibleGates.has(k);let s='',kind='floor';
+    if(!visible){h+=`<div class="t fog" aria-hidden="true"></div>`;continue;}
     if(P.r===r&&P.c===c){s='🧙';kind='hero';}
     else if(ch==='#'){s='🧱';kind='wall';}
     else if(ch==='G'){s=gOpen(k)?'🚪':'🔒';kind='gate';}
     else if(ch==='D'){s='🚪';kind='door';}
     else if(mon[k]&&mon[k].alive){s=mon[k].e;kind='monster';}
     h+=`<div class="t z${z} ${kind}" aria-hidden="true">${s}</div>`;
-  }));
+  }
   $('grid').className='overworld-grid';$('grid').innerHTML=h;$('worldMode').textContent='OVERWORLD';
   const z=zoneOf(P.r,P.c);$('zone').textContent='Axiom Reach · '+ZN[z];
   $('grid').setAttribute('aria-label','Overworld map of Axiom Reach');
@@ -72,13 +77,13 @@ function drawDungeon(){
     else if(dungeonRun.enemies[k]?.alive){s=dungeonRun.enemies[k].e;kind='monster';}
     h+=`<div class="t ${kind}" aria-hidden="true">${s}</div>`;
   }
-  $('grid').className='dungeon-grid';$('grid').innerHTML=h;$('worldMode').textContent='DUNGEON';
+  $('grid').style.gridTemplateColumns='';$('grid').style.gridTemplateRows='';$('grid').className='dungeon-grid';$('grid').innerHTML=h;$('worldMode').textContent='DUNGEON';
   $('zone').textContent=d.name;$('grid').setAttribute('aria-label',`Dungeon room: ${d.name}`);
   const left=Object.values(dungeonRun.enemies).filter(e=>e.alive).length;
   $('dprogress').textContent=left?`${left} enemies remain`:dungeonRun.keyTaken?'Key claimed · exit open':'Key fell from the ceiling!';
 }
 function populateStudy(){ $('study-topic').innerHTML=GEN.map(g=>`<option value="${g.id}">${g.name}</option>`).join(''); }
-function startStudy(){const g=GEN.find(x=>x.id===$('study-topic').value);if(!g)return;study={id:g.id,done:0,total:10,correct:0};B={z:g.z,hp:1,max:1,f:0,sh:0,study:true};$('world').hidden=true;$('battle').hidden=false;$('run').textContent='End session';$('foe').textContent='📘';$('mname').textContent=`Study session · ${g.name}`;newQ();}
+function startStudy(){const g=GEN.find(x=>x.id===$('study-topic').value);if(!g)return;study={id:g.id,done:0,total:10,correct:0};B={z:g.z,hp:1,max:1,f:0,sh:0,study:true};$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('world').hidden=true;$('battle').hidden=false;$('run').textContent='End session';$('foe').textContent='📘';$('mname').textContent=`Study session · ${g.name}`;newQ();}
 function msg(t){$('msg').textContent=t;}
 function enterDungeon(id){
   const d=DUNGEONS[id-1],cleared=P.cleared.includes(id),enemies={};
@@ -173,7 +178,8 @@ $('ans').addEventListener('keydown',e=>{if(e.key==='Enter')answer($('ans').value
 $('cast').onclick=()=>answer($('ans').value);
 $('run').onclick=()=>{if(B?.study){const summary=`Session ended: ${study.correct}/${study.done} correct.`;study=null;leave(false,false);msg(summary);}else leave(false,false);};
 function leave(win,faint){
-  const z=B.z,wasDungeon=B.dungeon;B=null;$('battle').hidden=true;$('world').hidden=false;
+  const z=B.z,wasDungeon=B.dungeon,wasStudy=B.study;B=null;$('battle').hidden=true;$('world').hidden=false;
+  if(wasStudy){document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('study-select').hidden=true;}
   if(faint){P.hp=maxhp();P.st=0;if(wasDungeon){dungeonRun.player={r:5,c:4};msg('You regroup at the dungeon entrance. Its guardian is still there.');}else{P.r=10;P.c=2;msg('You rest at camp and recover. The monster is still waiting.');}}
   else if(wasDungeon&&win){
     const d=DUNGEONS[dungeonRun.id-1];msg(dungeonRun.keyDropped?`The final guardian falls. ${d.key} drops from the ceiling! Find it to unlock the exit.`:'A guardian falls. The dungeon is not clear yet.');
@@ -187,4 +193,6 @@ $('hintb').onclick=()=>{if(cur&&!cur.done){$('fb').className='';$('fb').textCont
 $('report').onclick=async()=>{if(!cur)return;const report=`DiffEq Quest question report\nTopic: ${cur.g.name}\nQuestion: ${cur.q}\n${cur.done?`Answer shown: ${cur.opts?cur.ans:cur.num}\n`:''}Hint: ${cur.hint}`;try{await navigator.clipboard.writeText(report);$('fb').textContent='Question details copied. Share them with the game maintainer for review.';}catch{$('fb').textContent=report;}};
 $('fifty').onclick=()=>{if(!cur||cur.done||B.f||!cur.opts)return;B.f=1;$('fifty').hidden=true;[...$('opts').children].filter(b=>b.textContent!==cur.ans).slice(0,2).forEach(b=>b.hidden=true);};
 populateStudy();init();draw();msg('Story: You are Nia, apprentice cartographer. The Null is erasing Axiom Reach from the Atlas. Explore the open map, clear six dungeons, and restore the keystones before the world disappears.');$('study-start').onclick=startStudy;
+$('study-open').onclick=()=>{document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('study-select').hidden=false;};
+$('study-back').onclick=()=>{$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);};
 $('reset').onclick=()=>{if(confirm('Reset all saved MATH 2Z03 progress on this browser?')){localStorage.removeItem(SAVE);stats={};study=null;dungeonRun=null;B=null;$('battle').hidden=true;$('world').hidden=false;init();draw();msg('Progress reset.');}};

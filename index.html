@@ -5,12 +5,12 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap">
 </head>
 <body><main>
-<h1>DiffEq Quest: Axiom Reach</h1><p class="story-lead">Six keystones hold the world together. The Null has stolen them. Explore the Reach, clear each dungeon, and bring the keys home.</p>
-<section class="card" aria-labelledby="course-title"><div class="row"><div><b id="course-title">McMaster · MATH 2Z03</b><div class="tag">Engineering Mathematics III · Fall 2026</div></div><button class="ghost" id="reset">Reset progress</button></div><p class="tag">Practice companion aligned to the tentative course outline. Select a topic for a 10-question study session, or explore the map in Quest mode.</p><label for="study-topic">Study mode topic</label><div class="row"><select id="study-topic" style="flex:1;font:inherit;padding:10px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)"></select><button id="study-start">Start 10 questions</button></div><div class="tag" style="margin-top:6px">Independent practice only. The syllabus states that generative AI use is prohibited; this game is not for completing or submitting course assessments.</div></section>
-<div class="card"><div class="row"><span>Lv <b id="lv"></b></span><span>XP <b id="xp"></b></span><span>Streak <b id="st"></b></span></div>
+<header class="topbar"><div><h1>DiffEq Quest: Axiom Reach</h1><div class="tag">McMaster · MATH 2Z03</div></div><div class="top-actions"><button class="ghost" id="study-open">Study mode</button><button class="ghost" id="reset">Reset</button></div></header>
+<section id="study-select" class="card" hidden><div class="dungeon-head"><div><div class="eyebrow">PRACTICE</div><h2>Choose a topic</h2></div><button class="ghost" id="study-back">Back to game</button></div><label for="study-topic">Study mode topic</label><div class="row"><select id="study-topic" style="flex:1;font:inherit;padding:10px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)"></select><button id="study-start">Start 10 questions</button></div><div class="tag" style="margin-top:8px">Independent practice only. The syllabus states that generative AI use is prohibited; this game is not for completing or submitting course assessments.</div></section>
+<div class="card game-only" id="player-stats"><div class="row"><span>Lv <b id="lv"></b></span><span>XP <b id="xp"></b></span><span>Streak <b id="st"></b></span></div>
 <div class="tag">HP</div><div class="bar"><i id="php"></i></div><div class="tag" id="xpl" style="margin-top:6px"></div><div class="bar"><i id="xpb"></i></div><div class="tag" id="perks" style="margin-top:6px"></div></div>
 
-<section id="world" class="card">
+<section id="world" class="card game-only">
   <div class="dungeon-head"><div><div class="eyebrow" id="worldMode">OVERWORLD</div><h2 id="zone"></h2></div><span class="dungeon-count" id="dprogress"></span></div>
   <div id="grid" role="img" aria-label="Dungeon room"></div>
   <div id="msg" aria-live="polite">Walk with arrow keys, WASD, or the pad. Step on a monster to battle.</div>
@@ -31,7 +31,7 @@
   <button id="next" hidden>Continue</button>
 </section>
 
-<div class="card"><b id="mt">Topic mastery</b><div id="mast"></div><div class="tag">Based on your last 8 answers per topic. Weak topics show up more often.</div></div>
+<div class="card game-only" id="mastery"><b id="mt">Topic mastery</b><div id="mast"></div><div class="tag">Based on your last 8 answers per topic. Weak topics show up more often.</div></div>
 </main>
 <script type="module" src="/src/main.js"></script>
 </body></html>
