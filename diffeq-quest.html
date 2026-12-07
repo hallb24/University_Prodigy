@@ -40,6 +40,7 @@ input{width:100%;box-sizing:border-box;font:inherit;font-size:1.1rem;padding:10p
 </style></head>
 <body><main>
 <h1>DiffEq Quest</h1>
+<section class="card" aria-labelledby="course-title"><div class="row"><div><b id="course-title">McMaster · MATH 2Z03</b><div class="tag">Engineering Mathematics III · Fall 2026</div></div><button class="ghost" id="reset">Reset progress</button></div><p class="tag">Practice companion aligned to the tentative course outline. Select a topic for a 10-question study session, or explore the map in Quest mode.</p><label for="study-topic">Study mode topic</label><div class="row"><select id="study-topic" style="flex:1;font:inherit;padding:10px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)"></select><button id="study-start">Start 10 questions</button></div><div class="tag" style="margin-top:6px">Independent practice only. The syllabus states that generative AI use is prohibited; this game is not for completing or submitting course assessments.</div></section>
 <div class="card"><div class="row"><span>Lv <b id="lv"></b></span><span>XP <b id="xp"></b></span><span>Streak <b id="st"></b></span></div>
 <div class="tag">HP</div><div class="bar"><i id="php"></i></div><div class="tag" id="xpl" style="margin-top:6px"></div><div class="bar"><i id="xpb"></i></div><div class="tag" id="perks" style="margin-top:6px"></div></div>
 
@@ -57,7 +58,7 @@ input{width:100%;box-sizing:border-box;font:inherit;font-size:1.1rem;padding:10p
   <div class="bar"><i id="ehp"></i></div>
   <div class="tag" id="topic" style="margin-top:8px"></div>
   <div class="q" id="q"></div>
-  <div class="row" style="justify-content:flex-start"><button class="ghost" id="hintb" hidden>Hint</button><button class="ghost" id="fifty" hidden>50/50</button></div><div id="opts"></div>
+  <div class="row" style="justify-content:flex-start"><button class="ghost" id="hintb" hidden>Hint</button><button class="ghost" id="fifty" hidden>50/50</button><button class="ghost" id="report">Copy question report</button></div><div id="opts"></div>
   <div id="numrow" hidden><input id="ans" autocomplete="off" aria-label="Your answer" placeholder="Number or fraction like 7/2"><button id="cast" style="margin-top:8px">Cast spell</button></div>
   <div id="fb" aria-live="polite"></div>
   <button id="next" hidden>Continue</button>
@@ -166,8 +167,10 @@ ZE.length=0;ZE.push([],['🐌','🦋','🐗'],['🐸','🦆','🐊'],['🦇','�
 WALL.length=0;WALL.push('','🌲','🌾','🪨','🔩','🧊','⛰️');
 const GZ={'10,7':1,'8,10':2,'6,7':3,'4,3':4,'2,7':5};
 const zoneOf=(r,c)=>r<=4?(c<7?5:6):r<=8?(c<7?4:3):(c<7?1:2);
-let P,mon,B,cur,stats={};
-function init(){P={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0]};spawn();}
+let P,mon,B,cur,stats={},study=null;
+const SAVE='diffeq-quest-math2z03-v1';
+function init(){try{const saved=JSON.parse(localStorage.getItem(SAVE)||'null');P=saved?.P||{r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0]};stats=saved?.stats||{};}catch{P={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0]};stats={};}spawn();}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({P,stats}));}catch{msg('Progress could not be saved in this browser.');}}
 function spawn(){mon={};M.forEach((row,r)=>[...row].forEach((ch,c)=>{if('123456'.includes(ch)){const z=+ch;mon[r+','+c]={z,e:pick(ZE[z]),alive:true,t:0};}}));}
 const lvl=()=>Math.floor((1+Math.sqrt(1+P.xp/6.25))/2),maxhp=()=>70+lvl()*10,PERKS=[[2,'Hints'],[3,'50/50 eliminator'],[4,'Bigger victory heal'],[5,'Shield: first mistake each battle is free'],[6,'Overcharge: double streak bonus']];
 const gOpen=k=>P.cl[GZ[k]]>=3&&lvl()>=GZ[k]+1;
@@ -192,6 +195,8 @@ function draw(){
   const zz=B?B.z:zoneOf(P.r,P.c);$('mt').textContent='Topic mastery · '+ZN[zz].split(' · ')[0];
   $('mast').innerHTML=GEN.filter(g=>g.z===zz).map(g=>{const a=Math.round(acc(g)*100);return `<div class="m"><span>${g.name}</span><div class="bar"><i style="width:${a}%"></i></div><span>${a}%</span></div>`}).join('');
 }
+function populateStudy(){ $('study-topic').innerHTML=GEN.map(g=>`<option value="${g.id}">${g.name}</option>`).join(''); }
+function startStudy(){const g=GEN.find(x=>x.id===$('study-topic').value);if(!g)return;study={id:g.id,done:0,total:10,correct:0};B={z:g.z,hp:1,max:1,f:0,sh:0,study:true};$('world').hidden=true;$('battle').hidden=false;$('run').textContent='End session';$('foe').textContent='📘';$('mname').textContent=`Study session · ${g.name}`;newQ();}
 function msg(t){$('msg').textContent=t;}
 function mv(dr,dc){
   if(B)return;const r=P.r+dr,c=P.c+dc,ch=(M[r]||'')[c];
@@ -214,9 +219,9 @@ function startBattle(k){
   $('mname').textContent='Wild monster · '+ZN[z].split(' · ')[0];newQ();
 }
 function newQ(){
-  const pool=GEN.filter(g=>g.z===B.z),g=Math.random()<.6?pick(pool):pool.sort((a,b)=>acc(a)-acc(b))[0];
+  const pool=B.study?GEN.filter(g=>g.id===study.id):GEN.filter(g=>g.z===B.z),g=B.study?pool[0]:(Math.random()<.6?pick(pool):pool.sort((a,b)=>acc(a)-acc(b))[0]);
   cur={g,done:false,...g.f()};
-  $('topic').textContent=g.name;$('q').textContent=cur.q;$('fb').textContent='';$('fb').className='';
+  $('topic').textContent=B.study?`${g.name} · Question ${study.done+1} of ${study.total}`:g.name;$('q').textContent=cur.q;$('fb').textContent='';$('fb').className='';
   $('next').hidden=true;$('ans').value='';$('hintb').hidden=lvl()<2;$('fifty').hidden=lvl()<3||!cur.opts||!!B.f;
   $('ehp').style.width=B.hp/B.max*100+'%';draw();
   if(cur.opts){$('numrow').hidden=true;$('opts').innerHTML='';
@@ -228,10 +233,13 @@ function answer(v,btn){
   if(cur.done)return;cur.done=true;
   const good=cur.opts?v===cur.ans:Math.abs(num(v)-cur.num)<=.01;
   (stats[cur.g.id]=stats[cur.g.id]||[]).push(good);if(stats[cur.g.id].length>8)stats[cur.g.id].shift();
+  if(B.study){study.done++;if(good)study.correct++;P.xp+=good?2:0;}
   const fb=$('fb'),ans=cur.opts?cur.ans:cur.num;
   if(cur.opts)[...$('opts').children].forEach(b=>{if(b.textContent===cur.ans)b.classList.add('ok');else if(b===btn)b.classList.add('no');});
   let win=false,faint=false;
-  if(good){
+  if(B.study){
+    P.st=good?P.st+1:0;fb.className=good?'ok-t':'no-t';fb.textContent=(good?'Correct. ':'Not quite. ')+`Answer: ${ans}\nWorked check: ${cur.hint}`;
+  }else if(good){
     P.st++;const dmg=10+3*lvl()+Math.min(P.st,4)*(lvl()>=6?8:4),l0=lvl();B.hp-=dmg;P.xp+=8+2*B.z;
     fb.className='ok-t';fb.textContent=`Direct hit for ${dmg}.`;
     $('foe').classList.remove('hit');void $('foe').offsetWidth;$('foe').classList.add('hit');
@@ -243,14 +251,14 @@ function answer(v,btn){
     fb.textContent=`Not quite. Answer: ${ans}\nHint: ${cur.hint}`;
     if(sh)fb.textContent+='\nShield absorbed the damage.';if(P.hp<=0){faint=true;fb.textContent+='\nYou fainted and wake up at camp.';}
   }
-  $('ehp').style.width=Math.max(0,B.hp/B.max*100)+'%';draw();
-  const n=$('next');n.hidden=false;n.textContent=win?'Back to map':faint?'Wake up at camp':'Next question';
-  n.onclick=()=>{ if(win||faint)leave(win,faint);else newQ(); };
+  $('ehp').style.width=Math.max(0,B.hp/B.max*100)+'%';draw();save();
+  const n=$('next');n.hidden=false;n.textContent=B.study?(study.done>=study.total?'See session summary':'Next question'):win?'Back to map':faint?'Wake up at camp':'Next question';
+  n.onclick=()=>{ if(B.study){if(study.done>=study.total){const summary=`Session complete: ${study.correct}/${study.total} correct. Progress saved.`;leave(false,false);msg(summary);}else newQ();}else if(win||faint)leave(win,faint);else newQ(); };
   n.focus();
 }
 $('ans').addEventListener('keydown',e=>{if(e.key==='Enter')answer($('ans').value);});
 $('cast').onclick=()=>answer($('ans').value);
-$('run').onclick=()=>leave(false,false);
+$('run').onclick=()=>{if(B?.study){const summary=`Session ended: ${study.correct}/${study.done} correct.`;study=null;leave(false,false);msg(summary);}else leave(false,false);};
 function leave(win,faint){
   const z=B.z;B=null;$('battle').hidden=true;$('world').hidden=false;
   if(faint){P.hp=maxhp();P.r=10;P.c=2;P.st=0;msg('You rest at camp and recover. The monster is still waiting.');}
@@ -260,10 +268,13 @@ function leave(win,faint){
     else msg(P.cl[z]<3?`Monsters defeated in this zone: ${P.cl[z]} of 3.`:'Monster defeated. It respawns after a while.');
   }
   draw();
+  save();
 }
 $('hintb').onclick=()=>{if(cur&&!cur.done){$('fb').className='';$('fb').textContent='Hint: '+cur.hint;}};
+$('report').onclick=async()=>{if(!cur)return;const report=`DiffEq Quest question report\nTopic: ${cur.g.name}\nQuestion: ${cur.q}\n${cur.done?`Answer shown: ${cur.opts?cur.ans:cur.num}\n`:''}Hint: ${cur.hint}`;try{await navigator.clipboard.writeText(report);$('fb').textContent='Question details copied. Share them with the game maintainer for review.';}catch{$('fb').textContent=report;}};
 $('fifty').onclick=()=>{if(!cur||cur.done||B.f||!cur.opts)return;B.f=1;$('fifty').hidden=true;[...$('opts').children].filter(b=>b.textContent!==cur.ans).slice(0,2).forEach(b=>b.hidden=true);};
-init();draw();
+populateStudy();init();draw();$('study-start').onclick=startStudy;
+$('reset').onclick=()=>{if(confirm('Reset all saved MATH 2Z03 progress on this browser?')){localStorage.removeItem(SAVE);stats={};study=null;init();draw();msg('Progress reset.');}};
 </script></body></html>
 
 <!-- og file for prodigy game-->
