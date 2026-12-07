@@ -18,7 +18,7 @@ To start the game in later sessions, run:
 npm.cmd run dev
 ```
 
-Open **http://localhost:5173/** in your browser. Keep the PowerShell window open while playing; press **Ctrl+C** in that window to stop the server. Explore the overworld with arrow keys, WASD, or the on-screen pad. Walk into a marked door to enter a dungeon. Each dungeon has four guardians, a locked exit, and a key that drops from the ceiling after the final guardian is defeated. Pick up the key to open the exit and the next overworld gate. In battles, some questions are multiple choice and others expect a typed number or fraction.
+Open **http://localhost:5173/** in your browser. Keep the PowerShell window open while playing; press **Ctrl+C** in that window to stop the server. Explore the overworld with arrow keys, WASD, or the on-screen pad. Each dungeon has four rooms: defeat all enemies to earn a room key, recover its tool in room 2, then equip that tool to enter the boss room and the next overworld area. Defeat the boss and collect its keystone. Open Inventory to equip tools and review recovered keystones. In battles, some questions are multiple choice and others expect a typed number or fraction.
 
 If Vite says `"node" is not recognized` even though `node --version` works in PowerShell, add the Node installation folder to this terminal session's path and start Vite again:
 
@@ -74,7 +74,7 @@ The supplied outline says use of generative AI is prohibited in this course and 
 ## Current prototype notes
 
 - Study mode runs a 10 question set for one selected topic, gives immediate feedback, and tracks recent topic accuracy.
-- Quest mode has a shared overworld, six themed dungeon rooms, XP, levels, hints, and battles. Defeat all four dungeon guardians to drop the room key, collect it, and unlock the exit and next world gate.
+- Quest mode has a shared overworld, six themed dungeons with four rooms each, XP, levels, hints, and battles. Clear rooms for keys, recover and equip dungeon tools to access boss rooms and new areas, and collect keystones dropped by the bosses.
 - Progress is saved locally in the browser; use the reset button to start over.
 - Question feedback currently uses each question's hint as a short worked check. It is not yet a full step-by-step solution, and generated questions/answers should be reviewed before relying on them for exam preparation.
 - The course is currently fixed to MATH 2Z03. Course details and the question bank will need to become configurable when adding a course selector.

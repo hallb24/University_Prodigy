@@ -17,23 +17,28 @@ WALL.length=0;WALL.push('','🌲','🌾','🪨','🔩','🧊','⛰️');
 const GZ={'10,7':1,'8,10':2,'6,7':3,'4,3':4,'2,7':5};
 const zoneOf=(r,c)=>r<=4?(c<7?5:6):r<=8?(c<7?4:3):(c<7?1:2);
 const DUNGEONS=[
-  {id:1,zone:1,at:'11,3',name:'The Verdant Archive',key:'Key of First Light',intro:'You are Nia, apprentice cartographer. The Atlas of Axiom Reach is coming apart. The Null has stolen six keystones that hold the world together. The Archive guards the first law: every change begins somewhere.',reveal:'The keystone shows a shadow moving along the edge of the map.'},
-  {id:2,zone:2,at:'11,9',name:'The Tideglass Grotto',key:'Tideglass Key',intro:'The marsh remembers every changing thing. Its keeper asks you to restore the rules that describe growth, cooling, and flow.',reveal:'The shadow is the Null, a presence formed when the Atlas lost its laws.'},
-  {id:3,zone:3,at:'7,9',name:'The Emberdeep Vault',key:'Ember Key',intro:'Below the old city, two initial conditions are missing from the world’s great engine. The vault yields them only to a careful solver.',reveal:'The Null speaks: “I wanted a world without uncertainty, so I erased every changing thing.”'},
-  {id:4,zone:4,at:'7,3',name:'The Clockwork Wilds',key:'Clockwork Key',intro:'Gears turn without a maker. Restore the deeper methods that let the world respond to any force.',reveal:'You learn the Null began as a correction the Atlas could not resolve.'},
-  {id:5,zone:5,at:'3,3',name:'The Moonwell Library',key:'Moonwell Key',intro:'The library’s lamps are going dark. Its records of transforms can carry a signal through time.',reveal:'The Null is not a monster after all; it is the Atlas’s fear of being imperfect.'},
-  {id:6,zone:6,at:'3,9',name:'The Stormglass Spire',key:'Stormglass Key',intro:'At the edge of the clouds, heat, waves, and potential all meet. The final keystone waits above the storm.',reveal:'Nia restores the final law. The Null becomes the Atlas’s guide, and the world keeps its beautiful unknowns.'}
+  {id:1,zone:1,at:'11,3',name:'The Verdant Archive',tool:'Living Compass',stone:'Keystone of First Light',intro:'You are Nia, apprentice cartographer. The Atlas of Axiom Reach is coming apart. The Null has stolen six keystones that hold the world together. The Archive guards the first law: every change begins somewhere.',reveal:'The keystone shows a shadow moving along the edge of the map.'},
+  {id:2,zone:2,at:'11,9',name:'The Tideglass Grotto',tool:'Tideglass Lens',stone:'Tideglass Keystone',intro:'The marsh remembers every changing thing. Its keeper asks you to restore the rules that describe growth, cooling, and flow.',reveal:'The shadow is the Null, a presence formed when the Atlas lost its laws.'},
+  {id:3,zone:3,at:'7,9',name:'The Emberdeep Vault',tool:'Ember Sigil',stone:'Ember Keystone',intro:'Below the old city, two initial conditions are missing from the world’s great engine. The vault yields them only to a careful solver.',reveal:'The Null speaks: “I wanted a world without uncertainty, so I erased every changing thing.”'},
+  {id:4,zone:4,at:'7,3',name:'The Clockwork Wilds',tool:'Clockwork Gauntlet',stone:'Clockwork Keystone',intro:'Gears turn without a maker. Restore the deeper methods that let the world respond to any force.',reveal:'You learn the Null began as a correction the Atlas could not resolve.'},
+  {id:5,zone:5,at:'3,3',name:'The Moonwell Library',tool:'Moonwell Prism',stone:'Moonwell Keystone',intro:'The library’s lamps are going dark. Its records of transforms can carry a signal through time.',reveal:'The Null is not a monster after all; it is the Atlas’s fear of being imperfect.'},
+  {id:6,zone:6,at:'3,9',name:'The Stormglass Spire',tool:'Stormglass Key',stone:'Stormglass Keystone',intro:'At the edge of the clouds, heat, waves, and potential all meet. The final keystone waits above the storm.',reveal:'Nia restores the final law. The Null becomes the Atlas’s guide, and the world keeps its beautiful unknowns.'}
 ];
 const DROOM=['#########','#.......#','#.#...#.#','#.......#','#.#...#.#','#.......#','####D####'];
 const DROOM_ENEMIES=['1,1','1,7','3,1','3,7'];
 let P,mon,B,cur,stats={},study=null,dungeonRun=null;
 const SAVE='diffeq-quest-math2z03-v1';
-function init(){const fresh={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0],keys:[],cleared:[]};try{const saved=JSON.parse(localStorage.getItem(SAVE)||'null');P={...fresh,...(saved?.P||{})};stats=saved?.stats||{};}catch{P=fresh;stats={};}P.keys||=[];P.cleared||=[];spawn();}
+function init(){const fresh={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0],keys:[],cleared:[],tools:[],stones:[],equippedTool:null,roomKeys:{},rooms:{}};try{const saved=JSON.parse(localStorage.getItem(SAVE)||'null');P={...fresh,...(saved?.P||{})};stats=saved?.stats||{};}catch{P=fresh;stats={};}P.keys||=[];P.cleared||=[];P.tools||=[];P.stones||=[];P.roomKeys||={};P.rooms||={};if(P.cleared.length){P.cleared.forEach(id=>{if(!P.tools.includes(id))P.tools.push(id);if(!P.stones.includes(id))P.stones.push(id);P.rooms[id]=[1,2,3,4];P.roomKeys[id]=[1,2,3];});if(!P.equippedTool)P.equippedTool=P.tools[0]||null;}spawn();}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({P,stats}));}catch{msg('Progress could not be saved in this browser.');}}
 function spawn(){mon={};M.forEach((row,r)=>[...row].forEach((ch,c)=>{if('123456'.includes(ch)){const z=+ch;mon[r+','+c]={z,e:pick(ZE[z]),alive:true,t:0};}}));}
 const lvl=()=>Math.floor((1+Math.sqrt(1+P.xp/6.25))/2),maxhp=()=>70+lvl()*10,PERKS=[[2,'Hints'],[3,'50/50 eliminator'],[4,'Bigger victory heal'],[5,'Shield: first mistake each battle is free'],[6,'Overcharge: double streak bonus']];
-const gOpen=k=>P.keys.includes(GZ[k]);
+const gOpen=k=>P.tools.includes(GZ[k])&&P.equippedTool===GZ[k];
 const acc=g=>{const s=stats[g.id]||[];return s.length?s.filter(Boolean).length/s.length:0;};
+function drawInventory(){
+  $('tool-list').innerHTML=P.tools.length?P.tools.map(id=>`<div class="inventory-item"><span>${DUNGEONS[id-1].tool}${P.equippedTool===id?' · Equipped':''}</span><button class="ghost" data-equip="${id}">${P.equippedTool===id?'Equipped':'Equip'}</button></div>`).join(''):'<p class="tag">No tools found yet.</p>';
+  $('stone-list').innerHTML=P.stones.length?P.stones.map(id=>`<div class="inventory-item">${DUNGEONS[id-1].stone}</div>`).join(''):'<p class="tag">No keystones recovered yet.</p>';
+  $('tool-list').querySelectorAll('[data-equip]').forEach(b=>b.onclick=()=>{P.equippedTool=Number(b.dataset.equip);drawInventory();draw();save();});
+}
 
 function draw(){
   if(dungeonRun)drawDungeon();else drawOverworld();
@@ -64,33 +69,38 @@ function drawOverworld(){
   $('grid').className='overworld-grid';$('grid').innerHTML=h;$('worldMode').textContent='OVERWORLD';
   const z=zoneOf(P.r,P.c);$('zone').textContent='Axiom Reach · '+ZN[z];
   $('grid').setAttribute('aria-label','Overworld map of Axiom Reach');
-  $('dprogress').textContent=`${P.keys.length} of 6 keystones recovered`;
+  $('dprogress').textContent=`${P.stones.length} of 6 keystones · ${P.equippedTool?DUNGEONS[P.equippedTool-1].tool+' equipped':'no tool equipped'}`;
 }
 function drawDungeon(){
-  const d=DUNGEONS[dungeonRun.id-1];let h='';
+  const d=DUNGEONS[dungeonRun.id-1],rno=dungeonRun.room,roomKeys=P.roomKeys[d.id]||[];let h='';
   for(let r=0;r<DROOM.length;r++)for(let c=0;c<DROOM[r].length;c++){
     const k=`${r},${c}`,wall=DROOM[r][c]==='#';let s='',kind='floor';
     if(dungeonRun.player.r===r&&dungeonRun.player.c===c){s='🧙';kind='hero';}
     else if(wall){s='🧱';kind='wall';}
-    else if(k==='6,4'){s=dungeonRun.keyTaken?'🚪':'🔒';kind='gate';}
-    else if(k==='3,4'&&dungeonRun.keyDropped&&!dungeonRun.keyTaken){s='🗝️';kind='key-drop';}
+    else if(k==='6,4'){const unlocked=rno===4?P.stones.includes(d.id):roomKeys.includes(rno)&&(rno!==3||P.tools.includes(d.id)&&P.equippedTool===d.id);s=unlocked?'🚪':'🔒';kind='gate';}
+    else if(k==='3,4'&&dungeonRun.cleared&&rno===2&&!P.tools.includes(d.id)){s='🧰';kind='key-drop';}
+    else if(k==='3,4'&&dungeonRun.cleared&&rno===4&&!P.stones.includes(d.id)){s='💎';kind='key-drop';}
+    else if(k==='3,4'&&dungeonRun.cleared&&rno<4&&!roomKeys.includes(rno)){s='🗝️';kind='key-drop';}
     else if(dungeonRun.enemies[k]?.alive){s=dungeonRun.enemies[k].e;kind='monster';}
     h+=`<div class="t ${kind}" aria-hidden="true">${s}</div>`;
   }
   $('grid').style.gridTemplateColumns='';$('grid').style.gridTemplateRows='';$('grid').className='dungeon-grid';$('grid').innerHTML=h;$('worldMode').textContent='DUNGEON';
-  $('zone').textContent=d.name;$('grid').setAttribute('aria-label',`Dungeon room: ${d.name}`);
+  $('zone').textContent=`${d.name} · Room ${rno} of 4`;$('grid').setAttribute('aria-label',`Dungeon room ${rno}: ${d.name}`);
   const left=Object.values(dungeonRun.enemies).filter(e=>e.alive).length;
-  $('dprogress').textContent=left?`${left} enemies remain`:dungeonRun.keyTaken?'Key claimed · exit open':'Key fell from the ceiling!';
+  $('dprogress').textContent=left?`${left} enemies remain`:rno===4?(P.stones.includes(d.id)?'Boss defeated · exit open':'Boss room · defeat the keystone guardian'):rno===2&&!P.tools.includes(d.id)?`Room clear · ${d.tool} awaits`:`Room clear · key ${roomKeys.includes(rno)?'claimed':'ready'}`;
 }
 function populateStudy(){ $('study-topic').innerHTML=GEN.map(g=>`<option value="${g.id}">${g.name}</option>`).join(''); }
 function startStudy(){const g=GEN.find(x=>x.id===$('study-topic').value);if(!g)return;study={id:g.id,done:0,total:10,correct:0};B={z:g.z,hp:1,max:1,f:0,sh:0,study:true};$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('world').hidden=true;$('battle').hidden=false;$('run').textContent='End session';$('foe').textContent='📘';$('mname').textContent=`Study session · ${g.name}`;newQ();}
 function msg(t){$('msg').textContent=t;}
+function loadDungeonRoom(){
+  const d=DUNGEONS[dungeonRun.id-1],rno=dungeonRun.room,prior=(P.rooms[d.id]||[]).includes(rno),enemies={};
+  const spots=rno===4?['3,4']:DROOM_ENEMIES;
+  spots.forEach(k=>enemies[k]={alive:!prior,e:pick(ZE[d.zone]),boss:rno===4});
+  dungeonRun.enemies=enemies;dungeonRun.cleared=prior;dungeonRun.player={r:5,c:4};draw();
+}
 function enterDungeon(id){
-  const d=DUNGEONS[id-1],cleared=P.cleared.includes(id),enemies={};
-  DROOM_ENEMIES.forEach(k=>enemies[k]={alive:!cleared,e:pick(ZE[d.zone])});
-  dungeonRun={id,player:{r:5,c:4},returnPosition:{r:P.r,c:P.c},enemies,keyDropped:false,keyTaken:cleared};
-  msg(cleared?`${d.name} is quiet. Its keystone is already yours.`:`${d.intro} Defeat every guardian. A key will fall from the ceiling, then unlock the exit.`);
-  draw();
+  const d=DUNGEONS[id-1];dungeonRun={id,room:1,player:{r:5,c:4},returnPosition:{r:P.r,c:P.c},enemies:{},cleared:false};
+  msg(`${d.intro} Clear each room to earn its key. Find the ${d.tool} in room 2, equip it to enter the boss room, and carry it through the overworld gate.`);loadDungeonRoom();
 }
 function exitDungeon(){
   const d=DUNGEONS[dungeonRun.id-1];P.r=dungeonRun.returnPosition.r;P.c=dungeonRun.returnPosition.c;dungeonRun=null;
@@ -101,15 +111,21 @@ function moveDungeon(dr,dc){
   if(!ch||ch==='#')return;
   const k=`${r},${c}`,d=DUNGEONS[dungeonRun.id-1];
   if(k==='6,4'){
-    if(!dungeonRun.keyTaken){msg('The dungeon door is locked. Clear the room and claim the key first.');return;}
-    exitDungeon();return;
+    const roomKeys=P.roomKeys[d.id]||[];
+    if(dungeonRun.room===4){if(!P.stones.includes(d.id)){msg('The boss room exit stays sealed until its keystone is recovered.');return;}exitDungeon();return;}
+    if(!roomKeys.includes(dungeonRun.room)){msg('The next room is locked. Defeat every enemy to earn this room’s key.');return;}
+    if(dungeonRun.room===3&&(P.equippedTool!==d.id||!P.tools.includes(d.id))){msg(`Equip the ${d.tool} from your inventory to unlock the boss room.`);return;}
+    dungeonRun.room++;loadDungeonRoom();msg(`Room ${dungeonRun.room} unlocked. ${dungeonRun.room===4?`The keystone guardian waits ahead; your ${d.tool} is required.`:'Clear every enemy to earn the next room key.'}`);return;
   }
   dungeonRun.player={r,c};
   const enemy=dungeonRun.enemies[k];
   if(enemy?.alive){draw();startBattle(k);return;}
-  if(k==='3,4'&&dungeonRun.keyDropped&&!dungeonRun.keyTaken){
-    dungeonRun.keyTaken=true;if(!P.keys.includes(d.id))P.keys.push(d.id);if(!P.cleared.includes(d.id))P.cleared.push(d.id);
-    draw();msg(`${d.key} recovered! The exit door opens, and the overworld gate stirs to life. ${d.reveal}`);save();return;
+  if(k==='3,4'&&dungeonRun.cleared&&dungeonRun.room===2&&!P.tools.includes(d.id)){
+    P.tools.push(d.id);drawInventory();draw();msg(`${d.tool} recovered! Equip it in your inventory to enter the boss room and open the next area.`);save();return;
+  }
+  if(k==='3,4'&&dungeonRun.cleared&&dungeonRun.room===4&&!P.stones.includes(d.id)){
+    P.stones.push(d.id);if(!P.keys.includes(d.id))P.keys.push(d.id);if(!P.cleared.includes(d.id))P.cleared.push(d.id);
+    drawInventory();draw();msg(`${d.stone} recovered! ${d.reveal}`);save();return;
   }
   draw();
 }
@@ -117,7 +133,7 @@ function mv(dr,dc){
   if(B)return;if(dungeonRun){moveDungeon(dr,dc);return;}const r=P.r+dr,c=P.c+dc,ch=(M[r]||'')[c];
   if(!ch||ch==='#')return;
   const k=r+','+c;
-  if(ch==='G'&&!gOpen(k)){msg(`A rune door bars the road. The key from dungeon ${GZ[k]} will open it.`);return;}
+  if(ch==='G'&&!gOpen(k)){const need=DUNGEONS[GZ[k]-1];msg(`The route is sealed. Equip the ${need.tool} from your inventory to enter the next area.`);return;}
   P.r=r;P.c=c;msg('');Object.values(mon).forEach(m=>{if(!m.alive&&--m.t<=0)m.alive=true;});draw();
   if(ch==='D'){const d=DUNGEONS.find(x=>x.at===k);if(d){enterDungeon(d.id);return;}}
   if(mon[k]&&mon[k].alive)startBattle(k);
@@ -131,7 +147,7 @@ document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>mv(...b.datase
 
 function startBattle(k){
   const inDungeon=!!dungeonRun,d=inDungeon?DUNGEONS[dungeonRun.id-1]:null,enemy=inDungeon?dungeonRun.enemies[k]:mon[k];
-  const z=inDungeon?d.zone:enemy.z,hp=inDungeon?24+7*z:25+12*z;B={k,z,hp,max:hp,f:0,sh:0,dungeon:inDungeon};
+  const z=inDungeon?d.zone:enemy.z,hp=inDungeon?(enemy.boss?110+18*z:24+7*z):25+12*z;B={k,z,hp,max:hp,f:0,sh:0,dungeon:inDungeon,room:dungeonRun?.room};
   $('world').hidden=true;$('battle').hidden=false;$('foe').textContent=enemy.e;
   $('mname').textContent=inDungeon?`${d.name} guardian`:'Wild monster · '+ZN[z].split(' · ')[0];newQ();
 }
@@ -162,7 +178,7 @@ function answer(v,btn){
     fb.className='ok-t';fb.textContent=`Direct hit for ${dmg}.`;
     $('foe').classList.remove('hit');void $('foe').offsetWidth;$('foe').classList.add('hit');
     
-    if(B.hp<=0){win=true;if(B.dungeon){dungeonRun.enemies[B.k].alive=false;if(Object.values(dungeonRun.enemies).every(e=>!e.alive))dungeonRun.keyDropped=true;}else{mon[B.k].alive=false;mon[B.k].t=40;P.cl[B.z]++;}P.xp+=20;P.hp=Math.min(maxhp(),P.hp+(lvl()>=4?30:15));fb.textContent+=' Monster defeated!';}
+    if(B.hp<=0){win=true;if(B.dungeon){dungeonRun.enemies[B.k].alive=false;if(Object.values(dungeonRun.enemies).every(e=>!e.alive)){dungeonRun.cleared=true;P.rooms[dungeonRun.id]=[...new Set([...(P.rooms[dungeonRun.id]||[]),dungeonRun.room])];if(dungeonRun.room<4)P.roomKeys[dungeonRun.id]=[...new Set([...(P.roomKeys[dungeonRun.id]||[]),dungeonRun.room])];}}else{mon[B.k].alive=false;mon[B.k].t=40;P.cl[B.z]++;}P.xp+=20;P.hp=Math.min(maxhp(),P.hp+(lvl()>=4?30:15));fb.textContent+=B.dungeon&&dungeonRun.room===4?' Boss defeated! The keystone has fallen.':' Monster defeated!';}
     if(lvl()>l0){P.hp=maxhp();const pk=PERKS.find(q=>q[0]===lvl());fb.textContent+=` Level up! You are level ${lvl()}${pk?', unlocked: '+pk[1]:''}.`;}
   }else{
     P.st=0;const sh=lvl()>=5&&!B.sh;if(sh)B.sh=1;else P.hp-=8+3*B.z;fb.className='no-t';
@@ -181,9 +197,7 @@ function leave(win,faint){
   const z=B.z,wasDungeon=B.dungeon,wasStudy=B.study;B=null;$('battle').hidden=true;$('world').hidden=false;
   if(wasStudy){document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('study-select').hidden=true;}
   if(faint){P.hp=maxhp();P.st=0;if(wasDungeon){dungeonRun.player={r:5,c:4};msg('You regroup at the dungeon entrance. Its guardian is still there.');}else{P.r=10;P.c=2;msg('You rest at camp and recover. The monster is still waiting.');}}
-  else if(wasDungeon&&win){
-    const d=DUNGEONS[dungeonRun.id-1];msg(dungeonRun.keyDropped?`The final guardian falls. ${d.key} drops from the ceiling! Find it to unlock the exit.`:'A guardian falls. The dungeon is not clear yet.');
-  }
+  else if(wasDungeon&&win){const d=DUNGEONS[dungeonRun.id-1];msg(dungeonRun.room===4?'The boss falls and drops a keystone. Step onto it to add it to your inventory.':`Room ${dungeonRun.room} cleared. Its key is yours; continue through the unlocked door.`);}
   else if(wasDungeon){msg('You back away from the guardian. It is still waiting in the room.');}
   else if(win)msg(`Monster defeated in ${ZN[z]}. Seek the marked dungeon door to recover its keystone.`);
   draw();
@@ -192,7 +206,9 @@ function leave(win,faint){
 $('hintb').onclick=()=>{if(cur&&!cur.done){$('fb').className='';$('fb').textContent='Hint: '+cur.hint;}};
 $('report').onclick=async()=>{if(!cur)return;const report=`DiffEq Quest question report\nTopic: ${cur.g.name}\nQuestion: ${cur.q}\n${cur.done?`Answer shown: ${cur.opts?cur.ans:cur.num}\n`:''}Hint: ${cur.hint}`;try{await navigator.clipboard.writeText(report);$('fb').textContent='Question details copied. Share them with the game maintainer for review.';}catch{$('fb').textContent=report;}};
 $('fifty').onclick=()=>{if(!cur||cur.done||B.f||!cur.opts)return;B.f=1;$('fifty').hidden=true;[...$('opts').children].filter(b=>b.textContent!==cur.ans).slice(0,2).forEach(b=>b.hidden=true);};
-populateStudy();init();draw();msg('Story: You are Nia, apprentice cartographer. The Null is erasing Axiom Reach from the Atlas. Explore the open map, clear six dungeons, and restore the keystones before the world disappears.');$('study-start').onclick=startStudy;
+populateStudy();init();drawInventory();draw();msg('Story: You are Nia, apprentice cartographer. The Null is erasing Axiom Reach from the Atlas. Explore the open map, clear six dungeons, and restore the keystones before the world disappears.');$('study-start').onclick=startStudy;
+$('inventory-open').onclick=()=>{if(B||!$('study-select').hidden)return;document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('battle').hidden=true;$('inventory-screen').hidden=false;drawInventory();};
+$('inventory-back').onclick=()=>{$('inventory-screen').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);};
 $('study-open').onclick=()=>{document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('study-select').hidden=false;};
 $('study-back').onclick=()=>{$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);};
-$('reset').onclick=()=>{if(confirm('Reset all saved MATH 2Z03 progress on this browser?')){localStorage.removeItem(SAVE);stats={};study=null;dungeonRun=null;B=null;$('battle').hidden=true;$('world').hidden=false;init();draw();msg('Progress reset.');}};
+$('reset').onclick=()=>{if(confirm('Reset all saved MATH 2Z03 progress on this browser?')){localStorage.removeItem(SAVE);stats={};study=null;dungeonRun=null;B=null;$('battle').hidden=true;$('inventory-screen').hidden=true;$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('world').hidden=false;init();drawInventory();draw();msg('Progress reset.');}};

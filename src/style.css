@@ -33,6 +33,7 @@ h1{font-size:1.65rem;font-weight:800;margin:2px 0 0;letter-spacing:.02em}
 .eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.16em;color:var(--mute)}
 .dungeon-count{font-weight:800;border:2px solid var(--line);padding:8px 12px;border-radius:999px;background:var(--bg)}
 .story-lead{max-width:760px;margin:-8px 0 18px;color:var(--mute);font-size:1.05rem}
+.inventory-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .z1{background:var(--z1)}.z2{background:var(--z2)}.z3{background:var(--z3)}.z4{background:var(--z4)}.z5{background:var(--z5)}.z6{background:var(--z6)}[hidden]{display:none!important}
 .pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:10px}
 .pad button{padding:8px;font-size:1.2rem}
