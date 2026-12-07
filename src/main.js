@@ -26,7 +26,7 @@ const DUNGEONS=[
 ];
 const DROOM=['#########','#.......#','#.#...#.#','#.......#','#.#...#.#','#.......#','####D####'];
 const DROOM_ENEMIES=['1,1','1,7','3,1','3,7'];
-let P,mon,B,cur,stats={},study=null,dungeonRun=null;
+let P,mon,B,cur,stats={},study=null,finalRun=null,dungeonRun=null;
 const SAVE='diffeq-quest-math2z03-v1';
 function init(){const fresh={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0],keys:[],cleared:[],tools:[],stones:[],equippedTool:null,roomKeys:{},rooms:{}};try{const saved=JSON.parse(localStorage.getItem(SAVE)||'null');P={...fresh,...(saved?.P||{})};stats=saved?.stats||{};}catch{P=fresh;stats={};}P.keys||=[];P.cleared||=[];P.tools||=[];P.stones||=[];P.roomKeys||={};P.rooms||={};if(P.cleared.length){P.cleared.forEach(id=>{if(!P.tools.includes(id))P.tools.push(id);if(!P.stones.includes(id))P.stones.push(id);P.rooms[id]=[1,2,3,4];P.roomKeys[id]=[1,2,3];});if(!P.equippedTool)P.equippedTool=P.tools[0]||null;}spawn();}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({P,stats}));}catch{msg('Progress could not be saved in this browser.');}}
@@ -60,6 +60,7 @@ function drawOverworld(){
     const ch=M[r][c],k=r+','+c,z=zoneOf(r,c),visible=z===currentZone||visibleGates.has(k);let s='',kind='floor';
     if(!visible){h+=`<div class="t fog" aria-hidden="true"></div>`;continue;}
     if(P.r===r&&P.c===c){s='🧙';kind='hero';}
+    else if(P.stones.length===6&&k==='1,10'){s='🌑';kind='null-boss';}
     else if(ch==='#'){s='🧱';kind='wall';}
     else if(ch==='G'){s=gOpen(k)?'🚪':'🔒';kind='gate';}
     else if(ch==='D'){s='🚪';kind='door';}
@@ -91,6 +92,7 @@ function drawDungeon(){
 }
 function populateStudy(){ $('study-topic').innerHTML=GEN.map(g=>`<option value="${g.id}">${g.name}</option>`).join(''); }
 function startStudy(){const g=GEN.find(x=>x.id===$('study-topic').value);if(!g)return;study={id:g.id,done:0,total:10,correct:0};B={z:g.z,hp:1,max:1,f:0,sh:0,study:true};$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('world').hidden=true;$('battle').hidden=false;$('run').textContent='End session';$('foe').textContent='📘';$('mname').textContent=`Study session · ${g.name}`;newQ();}
+function startFinal(){if(P.stones.length<6||B)return;finalRun={done:0,total:10,correct:0};B={z:6,hp:1,max:1,f:0,sh:0,final:true};document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('world').hidden=true;$('battle').hidden=false;$('run').textContent='End practice final';$('foe').textContent='🌑';$('mname').textContent='Final Practice · The Null';msg('');newQ();}
 function msg(t){$('msg').textContent=t;}
 function loadDungeonRoom(){
   const d=DUNGEONS[dungeonRun.id-1],rno=dungeonRun.room,prior=(P.rooms[d.id]||[]).includes(rno),enemies={};
@@ -104,7 +106,7 @@ function enterDungeon(id){
 }
 function exitDungeon(){
   const d=DUNGEONS[dungeonRun.id-1];P.r=dungeonRun.returnPosition.r;P.c=dungeonRun.returnPosition.c;dungeonRun=null;
-  draw();msg(`You leave ${d.name}. ${P.keys.length===6?'All six keystones are united. The Null fades, and the Atlas is whole again.':'The restored road leads onward.'}`);save();
+  draw();msg(`You leave ${d.name}. ${P.stones.length===6?'All six keystones are united. The Null awaits at the northern edge of the Stormglass Spire.':'The restored road leads onward.'}`);save();
 }
 function moveDungeon(dr,dc){
   const r=dungeonRun.player.r+dr,c=dungeonRun.player.c+dc,ch=(DROOM[r]||'')[c];
@@ -125,7 +127,7 @@ function moveDungeon(dr,dc){
   }
   if(k==='3,4'&&dungeonRun.cleared&&dungeonRun.room===4&&!P.stones.includes(d.id)){
     P.stones.push(d.id);if(!P.keys.includes(d.id))P.keys.push(d.id);if(!P.cleared.includes(d.id))P.cleared.push(d.id);
-    drawInventory();draw();msg(`${d.stone} recovered! ${d.reveal}`);save();return;
+    drawInventory();draw();msg(`${d.stone} recovered! ${P.stones.length===6?'All six keystones are united. The Null has appeared at the northern edge of the Stormglass Spire.':d.reveal}`);save();return;
   }
   draw();
 }
@@ -136,6 +138,7 @@ function mv(dr,dc){
   if(ch==='G'&&!gOpen(k)){const need=DUNGEONS[GZ[k]-1];msg(`The route is sealed. Equip the ${need.tool} from your inventory to enter the next area.`);return;}
   P.r=r;P.c=c;msg('');Object.values(mon).forEach(m=>{if(!m.alive&&--m.t<=0)m.alive=true;});draw();
   if(ch==='D'){const d=DUNGEONS.find(x=>x.at===k);if(d){enterDungeon(d.id);return;}}
+  if(k==='1,10'&&P.stones.length===6){startFinal();return;}
   if(mon[k]&&mon[k].alive)startBattle(k);
 }
 document.addEventListener('keydown',e=>{
@@ -153,9 +156,9 @@ function startBattle(k){
   $('mname').textContent=inDungeon?`${d.name} guardian`:'Wild monster · '+ZN[z].split(' · ')[0];newQ();
 }
 function newQ(){
-  const pool=B.study?GEN.filter(g=>g.id===study.id):GEN.filter(g=>g.z===B.z),g=B.study?pool[0]:(Math.random()<.6?pick(pool):pool.sort((a,b)=>acc(a)-acc(b))[0]);
+  const pool=B.final?GEN:B.study?GEN.filter(g=>g.id===study.id):GEN.filter(g=>g.z===B.z),g=B.final?pick(pool):B.study?pool[0]:(Math.random()<.6?pick(pool):pool.sort((a,b)=>acc(a)-acc(b))[0]);
   cur={g,done:false,...g.f()};
-  $('topic').textContent=B.study?`${g.name} · Question ${study.done+1} of ${study.total}`:g.name;$('q').textContent=cur.q;$('fb').textContent='';$('fb').className='';
+  $('topic').textContent=B.final?`${g.name} · Final question ${finalRun.done+1} of ${finalRun.total}`:B.study?`${g.name} · Question ${study.done+1} of ${study.total}`:g.name;$('q').textContent=cur.q;$('fb').textContent='';$('fb').className='';
   $('answerMode').textContent=cur.opts?'Choose one answer':'Enter a number or fraction';
   $('next').hidden=true;$('ans').value='';$('hintb').hidden=lvl()<2;$('fifty').hidden=lvl()<3||!cur.opts||!!B.f;
   $('ehp').style.width=B.hp/B.max*100+'%';draw();
@@ -169,10 +172,11 @@ function answer(v,btn){
   const good=cur.opts?v===cur.ans:Math.abs(num(v)-cur.num)<=.01;
   (stats[cur.g.id]=stats[cur.g.id]||[]).push(good);if(stats[cur.g.id].length>8)stats[cur.g.id].shift();
   if(B.study){study.done++;if(good)study.correct++;P.xp+=good?2:0;}
+  if(B.final){finalRun.done++;if(good)finalRun.correct++;P.xp+=good?2:0;}
   const fb=$('fb'),ans=cur.opts?cur.ans:cur.num;
   if(cur.opts)[...$('opts').children].forEach(b=>{if(b.textContent===cur.ans)b.classList.add('ok');else if(b===btn)b.classList.add('no');});
   let win=false,faint=false;
-  if(B.study){
+  if(B.study||B.final){
     P.st=good?P.st+1:0;fb.className=good?'ok-t':'no-t';fb.textContent=(good?'Correct. ':'Not quite. ')+`Answer: ${ans}\nWorked check: ${cur.hint}`;
   }else if(good){
     P.st++;const dmg=10+3*lvl()+Math.min(P.st,4)*(lvl()>=6?8:4),l0=lvl();B.hp-=dmg;P.xp+=8+2*B.z;
@@ -187,16 +191,16 @@ function answer(v,btn){
     if(sh)fb.textContent+='\nShield absorbed the damage.';if(P.hp<=0){faint=true;fb.textContent+='\nYou fainted and wake up at camp.';}
   }
   $('ehp').style.width=Math.max(0,B.hp/B.max*100)+'%';draw();save();
-  const n=$('next');n.hidden=false;n.textContent=B.study?(study.done>=study.total?'See session summary':'Next question'):win?(B.dungeon?'Back to dungeon':'Back to overworld'):faint?'Wake up at camp':'Next question';
-  n.onclick=()=>{ if(B.study){if(study.done>=study.total){const summary=`Session complete: ${study.correct}/${study.total} correct. Progress saved.`;leave(false,false);msg(summary);}else newQ();}else if(win||faint)leave(win,faint);else newQ(); };
+  const n=$('next');n.hidden=false;n.textContent=B.final?(finalRun.done>=finalRun.total?'See final results':'Next question'):B.study?(study.done>=study.total?'See session summary':'Next question'):win?(B.dungeon?'Back to dungeon':'Back to overworld'):faint?'Wake up at camp':'Next question';
+  n.onclick=()=>{ if(B.final){if(finalRun.done>=finalRun.total){const summary=`Practice final complete: ${finalRun.correct}/${finalRun.total} correct across the course. You can challenge the Null again any time.`;finalRun=null;leave(false,false);msg(summary);}else newQ();}else if(B.study){if(study.done>=study.total){const summary=`Session complete: ${study.correct}/${study.total} correct. Progress saved.`;leave(false,false);msg(summary);}else newQ();}else if(win||faint)leave(win,faint);else newQ(); };
   n.focus();
 }
 $('ans').addEventListener('keydown',e=>{if(e.key==='Enter')answer($('ans').value);});
 $('cast').onclick=()=>answer($('ans').value);
-$('run').onclick=()=>{if(B?.study){const summary=`Session ended: ${study.correct}/${study.done} correct.`;study=null;leave(false,false);msg(summary);}else leave(false,false);};
+$('run').onclick=()=>{if(B?.study){const summary=`Session ended: ${study.correct}/${study.done} correct.`;study=null;leave(false,false);msg(summary);}else if(B?.final){const summary=`Practice final ended: ${finalRun.correct}/${finalRun.done} correct.`;finalRun=null;leave(false,false);msg(summary);}else leave(false,false);};
 function leave(win,faint){
-  const z=B.z,wasDungeon=B.dungeon,wasStudy=B.study;B=null;$('battle').hidden=true;$('world').hidden=false;
-  if(wasStudy){document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('study-select').hidden=true;}
+  const z=B.z,wasDungeon=B.dungeon,wasStudy=B.study,wasFinal=B.final;B=null;$('battle').hidden=true;$('world').hidden=false;
+  if(wasStudy||wasFinal){document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('study-select').hidden=true;}
   if(faint){P.hp=maxhp();P.st=0;if(wasDungeon){dungeonRun.player={r:5,c:4};msg('You regroup at the dungeon entrance. Its guardian is still there.');}else{P.r=10;P.c=2;msg('You rest at camp and recover. The monster is still waiting.');}}
   else if(wasDungeon&&win){const d=DUNGEONS[dungeonRun.id-1];msg(dungeonRun.room===4?'The boss falls and drops a keystone. Step onto it to add it to your inventory.':`Room ${dungeonRun.room} cleared. Its key is yours; continue through the unlocked door.`);}
   else if(wasDungeon){msg('You back away from the guardian. It is still waiting in the room.');}
@@ -214,4 +218,4 @@ $('inventory-open').onclick=toggleInventory;
 $('inventory-back').onclick=closeInventory;
 $('study-open').onclick=()=>{document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('study-select').hidden=false;};
 $('study-back').onclick=()=>{$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);};
-$('reset').onclick=()=>{if(confirm('Reset all saved MATH 2Z03 progress on this browser?')){localStorage.removeItem(SAVE);stats={};study=null;dungeonRun=null;B=null;$('battle').hidden=true;$('inventory-screen').hidden=true;$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('world').hidden=false;init();drawInventory();draw();msg('Progress reset.');}};
+$('reset').onclick=()=>{if(confirm('Reset all saved MATH 2Z03 progress on this browser?')){localStorage.removeItem(SAVE);stats={};study=null;finalRun=null;dungeonRun=null;B=null;$('battle').hidden=true;$('inventory-screen').hidden=true;$('study-select').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);$('world').hidden=false;init();drawInventory();draw();msg('Progress reset.');}};

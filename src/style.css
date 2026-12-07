@@ -23,6 +23,7 @@ h1{font-size:1.65rem;font-weight:800;margin:2px 0 0;letter-spacing:.02em}
 .t.door{background:linear-gradient(145deg,#927442,#51401f);box-shadow:inset 0 0 0 4px #312713}
 .t.hero{background:radial-gradient(circle,#f5d46a88 0 28%,var(--z1) 68%);filter:drop-shadow(0 0 8px #ffe28a)}
 .t.monster{background:radial-gradient(circle,#c66b5c66 0 24%,var(--z1) 72%);animation:monster-bob 1.8s ease-in-out infinite}
+.t.null-boss{background:radial-gradient(circle,#8c5be988 0 28%,#211331 72%);filter:drop-shadow(0 0 12px #b68aff);animation:monster-bob 1.4s ease-in-out infinite}
 .t.key-drop{background:radial-gradient(circle,#f5d46a88 0 22%,#75602d 70%);animation:key-fall .9s cubic-bezier(.2,.8,.35,1) both;filter:drop-shadow(0 0 12px #ffe28a)}
 .z2.floor{background-color:var(--z2)}.z3.floor{background-color:var(--z3)}.z4.floor{background-color:var(--z4)}.z5.floor{background-color:var(--z5)}.z6.floor{background-color:var(--z6)}
 @keyframes monster-bob{50%{transform:translateY(-4px)}}
@@ -55,4 +56,4 @@ input{width:100%;box-sizing:border-box;font:inherit;font-size:1.1rem;padding:10p
 .m{display:grid;grid-template-columns:170px 1fr 40px;gap:8px;align-items:center;margin:5px 0;font-size:.88rem}
 @media (max-width:480px){.m{grid-template-columns:120px 1fr 36px}}
 @media (max-width:640px){main{padding:12px}.card{padding:14px}#grid{border-width:5px}#grid.overworld-grid{height:58vh}.t{font-size:clamp(17px,5.3vw,32px)}#opts{grid-template-columns:1fr}.dungeon-head h2{font-size:1.2rem}}
-@media (prefers-reduced-motion:reduce){.t.monster{animation:none}}
+@media (prefers-reduced-motion:reduce){.t.monster,.t.null-boss{animation:none}}
