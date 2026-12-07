@@ -16,6 +16,14 @@ ZE.length=0;ZE.push([],['🐌','🦋','🐗'],['🐸','🦆','🐊'],['🦇','�
 WALL.length=0;WALL.push('','🌲','🌾','🪨','🔩','🧊','⛰️');
 const GZ={'10,7':1,'8,10':2,'6,7':3,'4,3':4,'2,7':5};
 const zoneOf=(r,c)=>r<=4?(c<7?5:6):r<=8?(c<7?4:3):(c<7?1:2);
+const STORY_NPCS=[
+  {id:'ada',at:'9,1',zone:1,icon:'🧑‍🎓',name:'Ada, apprentice archivist',lines:['The Null began as a keeper of possibilities, made to repair a damaged Atlas.','Its makers mistook uncertainty for damage. The Null learned to erase anything it could not predict.']},
+  {id:'lio',at:'9,12',zone:2,icon:'🧜',name:'Lio, tidekeeper',lines:['The first thing the Null crossed out was a tide that rose differently than expected.','It thought a world without change would be a world without mistakes.']},
+  {id:'rook',at:'5,12',zone:3,icon:'🧑‍🔧',name:'Rook, furnace keeper',lines:['The Ember engine needs two starting conditions. The Null erased one, hoping to make every outcome certain.','But a single beginning cannot describe a world full of possibilities.']},
+  {id:'tamsin',at:'5,1',zone:4,icon:'🧑‍🔬',name:'Tamsin, clockmaker',lines:['The Null was built from clockwork routines meant to reconcile contradictions in the Atlas.','It could find a mismatch, but no one taught it that two different answers might both be true.']},
+  {id:'ilya',at:'1,1',zone:5,icon:'🧝',name:'Ilya, moon archivist',lines:['The keystones are not weapons. They let the Atlas hold many solutions side by side.','The Null locked them away so every story would have only one ending.']},
+  {id:'orin',at:'1,12',zone:6,icon:'🧙‍♂️',name:'Orin, stormguide',lines:['The Null waits beyond the storm, still afraid an uncertain world will break apart.','Restore all six keystones, then show it that an open future is something to protect.']}
+];
 const DUNGEONS=[
   {id:1,zone:1,at:'11,3',name:'The Verdant Archive',tool:'Living Compass',stone:'Keystone of First Light',intro:'You are Nia, apprentice cartographer. The Atlas of Axiom Reach is coming apart. The Null has stolen six keystones that hold the world together. The Archive guards the first law: every change begins somewhere.',reveal:'The keystone shows a shadow moving along the edge of the map.'},
   {id:2,zone:2,at:'11,9',name:'The Tideglass Grotto',tool:'Tideglass Lens',stone:'Tideglass Keystone',intro:'The marsh remembers every changing thing. Its keeper asks you to restore the rules that describe growth, cooling, and flow.',reveal:'The shadow is the Null, a presence formed when the Atlas lost its laws.'},
@@ -28,12 +36,13 @@ const DROOM=['#########','#.......#','#.#...#.#','#.......#','#.#...#.#','#.....
 const DROOM_ENEMIES=['1,1','1,7','3,1','3,7'];
 let P,mon,B,cur,stats={},study=null,finalRun=null,dungeonRun=null;
 const SAVE='diffeq-quest-math2z03-v1';
-function init(){const fresh={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0],keys:[],cleared:[],tools:[],stones:[],equippedTool:null,roomKeys:{},rooms:{}};try{const saved=JSON.parse(localStorage.getItem(SAVE)||'null');P={...fresh,...(saved?.P||{})};stats=saved?.stats||{};}catch{P=fresh;stats={};}P.keys||=[];P.cleared||=[];P.tools||=[];P.stones||=[];P.roomKeys||={};P.rooms||={};if(P.cleared.length){P.cleared.forEach(id=>{if(!P.tools.includes(id))P.tools.push(id);if(!P.stones.includes(id))P.stones.push(id);P.rooms[id]=[1,2,3,4];P.roomKeys[id]=[1,2,3];});if(!P.equippedTool)P.equippedTool=P.tools[0]||null;}spawn();}
+function init(){const fresh={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0],keys:[],cleared:[],tools:[],stones:[],equippedTool:null,roomKeys:{},rooms:{},story:{}};try{const saved=JSON.parse(localStorage.getItem(SAVE)||'null');P={...fresh,...(saved?.P||{})};stats=saved?.stats||{};}catch{P=fresh;stats={};}P.keys||=[];P.cleared||=[];P.tools||=[];P.stones||=[];P.roomKeys||={};P.rooms||={};P.story||={};if(P.cleared.length){P.cleared.forEach(id=>{if(!P.tools.includes(id))P.tools.push(id);if(!P.stones.includes(id))P.stones.push(id);P.rooms[id]=[1,2,3,4];P.roomKeys[id]=[1,2,3];});if(!P.equippedTool)P.equippedTool=P.tools[0]||null;}spawn();}
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({P,stats}));}catch{msg('Progress could not be saved in this browser.');}}
 function spawn(){mon={};M.forEach((row,r)=>[...row].forEach((ch,c)=>{if('123456'.includes(ch)){const z=+ch;mon[r+','+c]={z,e:pick(ZE[z]),alive:true,t:0};}}));}
 const lvl=()=>Math.floor((1+Math.sqrt(1+P.xp/6.25))/2),maxhp=()=>70+lvl()*10,PERKS=[[2,'Hints'],[3,'50/50 eliminator'],[4,'Bigger victory heal'],[5,'Shield: first mistake each battle is free'],[6,'Overcharge: double streak bonus']];
 const gOpen=k=>P.tools.includes(GZ[k])&&P.equippedTool===GZ[k];
 const acc=g=>{const s=stats[g.id]||[];return s.length?s.filter(Boolean).length/s.length:0;};
+const npcAt=(r,c)=>STORY_NPCS.find(n=>n.at===`${r},${c}`);
 function drawInventory(){
   $('tool-list').innerHTML=P.tools.length?P.tools.map(id=>`<div class="inventory-item"><span>${DUNGEONS[id-1].tool}${P.equippedTool===id?' · Equipped':''}</span><button class="ghost" data-equip="${id}">${P.equippedTool===id?'Equipped':'Equip'}</button></div>`).join(''):'<p class="tag">No tools found yet.</p>';
   $('stone-list').innerHTML=P.stones.length?P.stones.map(id=>`<div class="inventory-item">${DUNGEONS[id-1].stone}</div>`).join(''):'<p class="tag">No keystones recovered yet.</p>';
@@ -61,6 +70,7 @@ function drawOverworld(){
     if(!visible){h+=`<div class="t fog" aria-hidden="true"></div>`;continue;}
     if(P.r===r&&P.c===c){s='🧙';kind='hero';}
     else if(P.stones.length===6&&k==='1,10'){s='🌑';kind='null-boss';}
+    else if(npcAt(r,c)){s=npcAt(r,c).icon;kind='npc';}
     else if(ch==='#'){s='🧱';kind='wall';}
     else if(ch==='G'){s=gOpen(k)?'🚪':'🔒';kind='gate';}
     else if(ch==='D'){s='🚪';kind='door';}
@@ -135,6 +145,7 @@ function mv(dr,dc){
   if(B)return;if(dungeonRun){moveDungeon(dr,dc);return;}const r=P.r+dr,c=P.c+dc,ch=(M[r]||'')[c];
   if(!ch||ch==='#')return;
   const k=r+','+c;
+  const npc=npcAt(r,c);if(npc){msg(`${npc.name} is nearby. Press Talk or E to hear their story.`);return;}
   if(ch==='G'&&!gOpen(k)){const need=DUNGEONS[GZ[k]-1];msg(`The route is sealed. Equip the ${need.tool} from your inventory to enter the next area.`);return;}
   P.r=r;P.c=c;msg('');Object.values(mon).forEach(m=>{if(!m.alive&&--m.t<=0)m.alive=true;});draw();
   if(ch==='D'){const d=DUNGEONS.find(x=>x.at===k);if(d){enterDungeon(d.id);return;}}
@@ -143,11 +154,20 @@ function mv(dr,dc){
 }
 document.addEventListener('keydown',e=>{
   if(B||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.key.toLowerCase()==='e'){e.preventDefault();talkToNearby();return;}
   if(e.key.toLowerCase()==='i'){e.preventDefault();toggleInventory();return;}
   const m={ArrowUp:[-1,0],w:[-1,0],ArrowDown:[1,0],s:[1,0],ArrowLeft:[0,-1],a:[0,-1],ArrowRight:[0,1],d:[0,1]}[e.key];
   if(m){e.preventDefault();mv(...m);}
 });
+function talkToNearby(){
+  if(dungeonRun||!$('inventory-screen').hidden||!$('study-select').hidden)return;
+  const nearby=STORY_NPCS.filter(n=>{const [r,c]=n.at.split(',').map(Number);return Math.abs(r-P.r)+Math.abs(c-P.c)===1;}).sort((a,b)=>a.zone-b.zone)[0];
+  if(!nearby){msg('Move next to a character to talk.');return;}
+  const index=Math.min(P.story[nearby.id]||0,nearby.lines.length-1);msg(`${nearby.name}: “${nearby.lines[index]}”`);
+  P.story[nearby.id]=Math.min(index+1,nearby.lines.length);save();
+}
 document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>mv(...b.dataset.d.split(',').map(Number)));
+$('talk-button').onclick=talkToNearby;
 
 function startBattle(k){
   const inDungeon=!!dungeonRun,d=inDungeon?DUNGEONS[dungeonRun.id-1]:null,enemy=inDungeon?dungeonRun.enemies[k]:mon[k];
@@ -192,7 +212,7 @@ function answer(v,btn){
   }
   $('ehp').style.width=Math.max(0,B.hp/B.max*100)+'%';draw();save();
   const n=$('next');n.hidden=false;n.textContent=B.final?(finalRun.done>=finalRun.total?'See final results':'Next question'):B.study?(study.done>=study.total?'See session summary':'Next question'):win?(B.dungeon?'Back to dungeon':'Back to overworld'):faint?'Wake up at camp':'Next question';
-  n.onclick=()=>{ if(B.final){if(finalRun.done>=finalRun.total){const summary=`Practice final complete: ${finalRun.correct}/${finalRun.total} correct across the course. You can challenge the Null again any time.`;finalRun=null;leave(false,false);msg(summary);}else newQ();}else if(B.study){if(study.done>=study.total){const summary=`Session complete: ${study.correct}/${study.total} correct. Progress saved.`;leave(false,false);msg(summary);}else newQ();}else if(win||faint)leave(win,faint);else newQ(); };
+  n.onclick=()=>{ if(B.final){if(finalRun.done>=finalRun.total){const summary=`Practice final complete: ${finalRun.correct}/${finalRun.total} correct across the course. The Null: “I can leave the blank spaces. They are where tomorrow begins.” You can challenge the Null again any time.`;finalRun=null;leave(false,false);msg(summary);}else newQ();}else if(B.study){if(study.done>=study.total){const summary=`Session complete: ${study.correct}/${study.total} correct. Progress saved.`;leave(false,false);msg(summary);}else newQ();}else if(win||faint)leave(win,faint);else newQ(); };
   n.focus();
 }
 $('ans').addEventListener('keydown',e=>{if(e.key==='Enter')answer($('ans').value);});
@@ -211,7 +231,7 @@ function leave(win,faint){
 $('hintb').onclick=()=>{if(cur&&!cur.done){$('fb').className='';$('fb').textContent='Hint: '+cur.hint;}};
 $('report').onclick=async()=>{if(!cur)return;const report=`DiffEq Quest question report\nTopic: ${cur.g.name}\nQuestion: ${cur.q}\n${cur.done?`Answer shown: ${cur.opts?cur.ans:cur.num}\n`:''}Hint: ${cur.hint}`;try{await navigator.clipboard.writeText(report);$('fb').textContent='Question details copied. Share them with the game maintainer for review.';}catch{$('fb').textContent=report;}};
 $('fifty').onclick=()=>{if(!cur||cur.done||B.f||!cur.opts)return;B.f=1;$('fifty').hidden=true;[...$('opts').children].filter(b=>b.textContent!==cur.ans).slice(0,2).forEach(b=>b.hidden=true);};
-populateStudy();init();drawInventory();draw();msg('Story: You are Nia, apprentice cartographer. The Null is erasing Axiom Reach from the Atlas. Explore the open map, clear six dungeons, and restore the keystones before the world disappears.');$('study-start').onclick=startStudy;
+populateStudy();init();drawInventory();draw();msg('Explore each region and approach its characters. Use Talk or press E to hear their stories.');$('study-start').onclick=startStudy;
 function toggleInventory(){if(B||!$('study-select').hidden)return;if($('inventory-screen').hidden){document.querySelectorAll('.game-only').forEach(el=>el.hidden=true);$('battle').hidden=true;$('inventory-screen').hidden=false;drawInventory();}else closeInventory();}
 function closeInventory(){$('inventory-screen').hidden=true;document.querySelectorAll('.game-only').forEach(el=>el.hidden=false);}
 $('inventory-open').onclick=toggleInventory;
