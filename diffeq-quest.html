@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DiffEq Quest: MATH 2Z03</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#14213d;--mute:#5b6b85;--acc:#1f4fd8;--good:#12803c;--bad:#c2301f;--line:#c4d0de;--z1:#cfe8c0;--z2:#c5e6e0;--z3:#e6d9c6;--z4:#e3dccf;--z5:#cddff5;--z6:#e0d4f2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1626;--card:#16213a;--ink:#e6edf8;--mute:#93a3c0;--acc:#6f95ff;--good:#4ade80;--bad:#ff7a66;--line:#2b3b5c;--z1:#25402c;--z2:#1f4a47;--z3:#3b3328;--z4:#3a3a3a;--z5:#1f3552;--z6:#352a52;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1626;--card:#16213a;--ink:#e6edf8;--mute:#93a3c0;--acc:#6f95ff;--good:#4ade80;--bad:#ff7a66;--line:#2b3b5c;--z1:#25402c;--z2:#1f4a47;--z3:#3b3328;--z4:#3a3a3a;--z5:#1f3552;--z6:#352a52;color-scheme:dark}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.45 "Bricolage Grotesque",system-ui,sans-serif;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:1.4rem;font-weight:800;margin:2px 0 10px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:12px;margin-bottom:12px}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;transition:width .3s;background:var(--acc)}
+#php{background:var(--good)}#ehp{background:var(--bad)}
+.tag{font-size:.85rem;color:var(--mute)}
+#grid{display:grid;grid-template-columns:repeat(14,1fr);border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.t{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:clamp(13px,4.3vw,26px);line-height:1}
+.z1{background:var(--z1)}.z2{background:var(--z2)}.z3{background:var(--z3)}.z4{background:var(--z4)}.z5{background:var(--z5)}.z6{background:var(--z6)}[hidden]{display:none!important}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:10px}
+.pad button{padding:8px;font-size:1.2rem}
+.foe{font-size:3.4rem;text-align:center;line-height:1.1}
+.hit{animation:hit .3s}
+@keyframes hit{50%{transform:translateX(8px) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.hit{animation:none}}
+.q{white-space:pre-line;font-size:1.15rem;font-weight:700;margin:6px 0 10px}
+button{font:inherit;font-weight:700;padding:10px 14px;border-radius:8px;border:2px solid var(--ink);background:var(--acc);color:var(--card);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.ok{background:var(--good);color:#fff}.opt.no{background:var(--bad);color:#fff}
+input{width:100%;box-sizing:border-box;font:inherit;font-size:1.1rem;padding:10px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#fb,#msg{white-space:pre-line;margin:8px 0;min-height:1.4em}
+.ok-t{color:var(--good)}.no-t{color:var(--bad)}
+.m{display:grid;grid-template-columns:170px 1fr 40px;gap:8px;align-items:center;margin:5px 0;font-size:.88rem}
+@media (max-width:480px){.m{grid-template-columns:120px 1fr 36px}}
+</style></head>
+<body><main>
+<h1>DiffEq Quest</h1>
+<div class="card"><div class="row"><span>Lv <b id="lv"></b></span><span>XP <b id="xp"></b></span><span>Streak <b id="st"></b></span></div>
+<div class="tag">HP</div><div class="bar"><i id="php"></i></div><div class="tag" id="xpl" style="margin-top:6px"></div><div class="bar"><i id="xpb"></i></div><div class="tag" id="perks" style="margin-top:6px"></div></div>
+
+<section id="world" class="card">
+  <div class="tag" id="zone"></div>
+  <div id="grid" role="img" aria-label="World map"></div>
+  <div id="msg" aria-live="polite">Walk with arrow keys, WASD, or the pad. Step on a monster to battle.</div>
+  <div class="pad"><span></span><button class="ghost" data-d="-1,0" aria-label="Up">↑</button><span></span>
+    <button class="ghost" data-d="0,-1" aria-label="Left">←</button><button class="ghost" data-d="1,0" aria-label="Down">↓</button><button class="ghost" data-d="0,1" aria-label="Right">→</button></div>
+</section>
+
+<section id="battle" class="card" hidden>
+  <div class="row"><b id="mname"></b><button class="ghost" id="run">Run away</button></div>
+  <div class="foe" id="foe" aria-hidden="true"></div>
+  <div class="bar"><i id="ehp"></i></div>
+  <div class="tag" id="topic" style="margin-top:8px"></div>
+  <div class="q" id="q"></div>
+  <div class="row" style="justify-content:flex-start"><button class="ghost" id="hintb" hidden>Hint</button><button class="ghost" id="fifty" hidden>50/50</button></div><div id="opts"></div>
+  <div id="numrow" hidden><input id="ans" autocomplete="off" aria-label="Your answer" placeholder="Number or fraction like 7/2"><button id="cast" style="margin-top:8px">Cast spell</button></div>
+  <div id="fb" aria-live="polite"></div>
+  <button id="next" hidden>Continue</button>
+</section>
+
+<div class="card"><b id="mt">Topic mastery</b><div id="mast"></div><div class="tag">Based on your last 8 answers per topic. Weak topics show up more often.</div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[rnd(0,a.length-1)];
+const sh=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const co=n=>n===1?'':n;
+const Tm=(n,s)=>n===0?'':n<0?` − ${n===-1?'':-n}${s}`:` + ${n===1?'':n}${s}`;
+const ec=n=>n===0?'1':`e^(${n===1?'':n<0?'−'+(n===-1?'':-n):n}x)`;
+const fac=a=>a===0?'y':a>0?`(y − ${a})`:`(y + ${-a})`;
+const D=['y′','y″','y‴'];
+function mc(c,w){w=[...new Set(w.map(String))].filter(x=>x!==String(c)).slice(0,3);return{opts:sh([String(c),...w]),ans:String(c)};}
+
+const GEN=[
+{id:'cls',z:1,name:'Classifying ODEs',f(){
+  if(Math.random()<.5){const n=rnd(1,3);return{q:`What is the order of this ODE?\nx²${D[n-1]} + ${rnd(2,5)}y = sin x`,...mc(n,[1,2,3,4].filter(v=>v!==n)),hint:'Order is the highest derivative that appears.'};}
+  const L=Math.random()<.5,a=rnd(2,5);
+  const eq=L?pick([`y″ + ${a}y′ + x²y = e^x`,`xy′ + ${a}y = cos x`,`y‴ − ${a}y = x`]):pick([`y′ + y² = x`,`y″ + ${a}sin(y) = 0`,`y′y = ${a}x`]);
+  return{q:`Is this ODE linear or nonlinear?\n${eq}`,...mc(L?'Linear':'Nonlinear',[L?'Nonlinear':'Linear']),hint:'Linear means y and its derivatives appear only to the first power, with no products or functions of y.'};}},
+{id:'sep',z:1,name:'Separable equations',f(){
+  const k=pick([-3,-2,-1,1,2,3]),y0=rnd(1,4),c=n=>n===1?'':n;
+  return{q:`Solve the IVP\ndy/dx = ${co(k)===''?'':k<0?'−'+(k===-1?'':-k):k}y,  y(0) = ${y0}`,...mc(`y = ${c(y0)}${ec(k)}`,[`y = ${c(y0)}${ec(-k)}`,`y = ${c(y0+rnd(1,2))}${ec(k)}`,`y = ${c(y0)}x${ec(k)}`]),hint:'Separate: dy/y = k dx, integrate, then use y(0).'};}},
+{id:'lin',z:1,name:'First-order linear',f(){
+  const a=rnd(1,4),m=rnd(1,5);
+  return{q:`Find the general solution\ny′ + ${co(a)}y = ${a*m}`,...mc(`y = ${m} + Ce^(−${co(a)}x)`,[`y = ${m} + Ce^(${co(a)}x)`,`y = ${a*m} + Ce^(−${co(a)}x)`,`y = ${a} + Ce^(−${co(m)}x)`]),hint:`Integrating factor e^(${co(a)}x). The constant solution is ${a*m}/${a} = ${m}.`};}},
+{id:'eq',z:1,name:'Equilibria & stability',f(){
+  const a=rnd(-3,1),b=a+rnd(1,3);
+  return{q:`dy/dx = ${fac(a)}${fac(b)}\nWhich equilibrium is stable?`,...mc(`y = ${a}`,[`y = ${b}`,'Both are stable','Neither is stable']),hint:`Between ${a} and ${b} the product is negative, so solutions move down toward y = ${a}.`};}},
+{id:'cr',z:3,name:'Characteristic equation',f(){
+  let r1=pick([-4,-3,-2,-1,1,2,3]),r2=pick([-3,-2,-1,1,2,4]);if(r1===r2)r2=r1+5;
+  const p=-(r1+r2),q=r1*r2;
+  return{q:`General solution of\ny″${Tm(p,'y′')}${Tm(q,'y')} = 0`,...mc(`y = C₁${ec(r1)} + C₂${ec(r2)}`,[`y = C₁${ec(-r1)} + C₂${ec(-r2)}`,`y = C₁${ec(-r1)} + C₂${ec(r2)}`,`y = C₁${ec(r1)} + C₂x${ec(r1)}`]),hint:`r²${Tm(p,'r')}${Tm(q,'')} = 0 factors as (r ${r1<0?'+':'−'} ${Math.abs(r1)})(r ${r2<0?'+':'−'} ${Math.abs(r2)}).`};}},
+{id:'cx',z:3,name:'Complex roots',f(){
+  const a=rnd(0,2),b=rnd(1,3),F=(pre,w)=>pre?`y = ${pre}(C₁cos(${co(w)}x) + C₂sin(${co(w)}x))`:`y = C₁cos(${co(w)}x) + C₂sin(${co(w)}x)`;
+  return{q:`General solution of\ny″${a?` + ${2*a}y′`:''} + ${a*a+b*b}y = 0`,...mc(F(a?ec(-a):'',b),[F(a?ec(a):'',b+1),F(a?ec(-a):'',a*a+b*b),`y = C₁${ec(b)} + C₂${ec(-b)}`]),hint:`Roots are −${a} ± ${b}i, so e^(−${a}x) times cos and sin of ${b}x.`};}},
+{id:'uc',z:3,name:'Undetermined coefficients',num:1,f(){
+  const q=rnd(1,4),r=rnd(1,3),m=rnd(1,4),c=m*(r*r+q);
+  return{q:`For y″ + ${co(q)}y = ${c}${ec(r)},\ntry y_p = A${ec(r)}. Find A.`,num:m,hint:`Substitute: A(${r*r} + ${q}) = ${c}.`};}},
+{id:'osc',z:4,name:'Oscillators',num:1,f(){
+  const m=rnd(1,3),w=rnd(1,4),k=m*w*w;
+  return{q:`A spring-mass system obeys\n${co(m)}y″ + ${k}y = 0.\nFind the natural frequency ω (rad/s).`,num:w,hint:`ω = √(k/m) = √(${k}/${m}).`};}},
+{id:'lt',z:5,name:'Laplace transforms',f(){
+  const a=rnd(1,4),b=rnd(1,4),n=rnd(1,3),at=(x,v)=>(x===1?'':x)+v,fa=[1,1,2,6][n];
+  const E=[[`t^${n}`,`${fa}/s^${n+1}`],[`e^(${at(a,'t')})`,`1/(s − ${a})`],[`sin(${at(b,'t')})`,`${b}/(s² + ${b*b})`],[`cos(${at(b,'t')})`,`s/(s² + ${b*b})`],
+    [`e^(${at(a,'t')})sin(${at(b,'t')})`,`${b}/((s − ${a})² + ${b*b})`],[`u(t − ${a})`,`e^(−${at(a,'s')})/s`],[`δ(t − ${a})`,`e^(−${at(a,'s')})`],[`t^${n}e^(${at(a,'t')})`,`${fa}/(s − ${a})^${n+1}`],[`(t − ${a})u(t − ${a})`,`e^(−${at(a,'s')})/s²`]];
+  const i=rnd(0,8),d=rnd(0,1),o=sh(E.filter((_,j)=>j!==i)).slice(0,3).map(e=>e[1-d]);
+  return{q:d?`Find L{${E[i][0]}}`:`Find L⁻¹{${E[i][1]}}`,...mc(E[i][1-d],o),hint:`From the table: L{${E[i][0]}} = ${E[i][1]}.`};}},
+{id:'ivp',z:5,name:'Laplace for IVPs',f(){
+  const a=rnd(1,4),c=rnd(2,5);
+  return{q:`Take the Laplace transform of\ny′ + ${co(a)}y = 0, y(0) = ${c}\nand solve for Y(s).`,...mc(`${c}/(s + ${a})`,[`${c}/(s − ${a})`,`1/(s + ${a})`,`${a}/(s + ${c})`]),hint:`L{y′} = sY − y(0), so sY − ${c} + ${co(a)}Y = 0.`};}},
+{id:'pde',z:6,name:'Classifying PDEs',f(){
+  const k=rnd(2,5),T=[['Heat equation',`u_t = ${k}u_xx`],['Wave equation',`u_tt = ${k*k}u_xx`],['Laplace equation','u_xx + u_yy = 0']],i=rnd(0,2);
+  return{q:`What type of PDE is this?\n${T[i][1]}`,...mc(T[i][0],T.filter((_,j)=>j!==i).map(t=>t[0]).concat('Transport equation')),hint:'u_t with u_xx is heat, u_tt with u_xx is wave, u_xx with u_yy is Laplace.'};}},
+{id:'heat',z:6,name:'Heat equation',num:1,f(){
+  const k=rnd(1,4),n=rnd(1,3);
+  return{q:`u_t = ${co(k)}u_xx on 0 < x < π, with u(0,t) = u(π,t) = 0.\nSeparation of variables gives X_n = sin(nx) and T_n(t) = e^(−ct).\nFind c for n = ${n}.`,num:k*n*n,hint:`X″ = −λX gives λ = n², and T′ = −kλT gives c = k·n² = ${k}·${n*n}.`};}},
+{id:'cool',z:2,name:'Newton’s cooling',num:1,f(){
+  const A0=rnd(0,25),d=4*rnd(5,15),h=rnd(5,20);
+  return{q:`A drink at ${A0+d}°C sits in a ${A0}°C room. The temperature difference halves every ${h} min.\nWhat is the temperature after ${2*h} min (°C)?`,num:A0+d/4,hint:`T − ${A0} is halved twice: ${d} → ${d/4}.`};}},
+{id:'logi',z:2,name:'Population models',f(){
+  const r=rnd(1,3),K=2*rnd(2,50),eq=`dP/dt = ${co(r)}P(1 − P/${K})`;
+  return Math.random()<.5?{q:`${eq},  P(0) = ${rnd(1,K/2-1)||1}\nWhat does P(t) approach as t → ∞?`,...mc(K,[0,K/2,2*K]),hint:'The positive equilibrium P = K is stable.'}
+  :{q:`${eq}\nAt what population is P growing fastest?`,...mc(K/2,[K,0,r*K]),hint:'The growth rate rP(1 − P/K) peaks at P = K/2.'};}},
+{id:'tank',z:2,name:'Mixing tanks',num:1,f(){
+  const V=rnd(2,10)*50,r=rnd(2,5)*5,c=rnd(1,4);
+  return{q:`A ${V} L tank is stirred while brine of ${c} g/L flows in at ${r} L/min and the mixture flows out at ${r} L/min.\nHow many grams of salt does the tank approach as t → ∞?`,num:c*V,hint:`At equilibrium the concentration matches the inflow, ${c} g/L, times ${V} L.`};}},
+{id:'rep',z:3,name:'Repeated roots',f(){
+  const r=pick([-4,-3,-2,-1,1,2,3,4]);
+  return{q:`General solution of\ny″${Tm(-2*r,'y′')}${Tm(r*r,'y')} = 0`,...mc(`y = (C₁ + C₂x)${ec(r)}`,[`y = C₁${ec(r)} + C₂${ec(-r)}`,`y = C₁${ec(r)} + C₂${ec(r)}`,`y = (C₁ + C₂x)${ec(-r)}`]),hint:`The characteristic equation is (r ${r<0?'+':'−'} ${Math.abs(r)})² = 0, a double root.`};}},
+{id:'ce',z:4,name:'Cauchy-Euler',f(){
+  const ML=[-2,-1,1,2,3],m1=pick(ML);let m2=pick(ML);if(m2===m1)m2=m1+4;
+  const a=1-(m1+m2),b=m1*m2,X=m=>m<0?`x^(−${-m})`:`x^${m}`;
+  return{q:`General solution (x > 0) of\nx²y″${Tm(a,'xy′')}${Tm(b,'y')} = 0`,...mc(`y = C₁${X(m1)} + C₂${X(m2)}`,[`y = C₁${X(-m1)} + C₂${X(-m2)}`,`y = C₁${X(m1)} + C₂${X(m2)}ln x`,`y = C₁${ec(m1)} + C₂${ec(m2)}`]),hint:`Try y = x^m: m(m − 1)${Tm(a,'m')}${Tm(b,'')} = 0 gives m = ${m1} and ${m2}.`};}},
+{id:'wr',z:4,name:'Wronskian',f(){
+  const b=rnd(2,4),sc=Math.random()<.5,w=sc?-b:b;
+  return{q:`Find the Wronskian\nW(${sc?'sin':'cos'}(${b}x), ${sc?'cos':'sin'}(${b}x))`,...mc(w,[-w,b*b,-b*b]),hint:`W = y₁y₂′ − y₁′y₂ = ${w}(sin² + cos²) = ${w}.`};}},
+{id:'damp',z:4,name:'Damped oscillators',f(){
+  const t=rnd(0,2),j=rnd(1,3);let c,k;
+  if(t===0){c=2;k=rnd(2,5);}else if(t===1){c=2*j;k=j*j;}else{c=5;k=rnd(1,4);}
+  const N=['Underdamped','Critically damped','Overdamped'];
+  return{q:`y″ + ${c}y′ + ${k}y = 0\nWhat kind of motion is this?`,...mc(N[t],[...N.filter((_,i)=>i!==t),'Undamped']),hint:`c² − 4k = ${c*c-4*k}. Negative is under, zero is critical, positive is over.`};}},
+{id:'bvp',z:4,name:'Boundary value problems',f(){
+  const dir=Math.random()<.5,s=dir?'y(0) = 0, y(π) = 0':'y′(0) = 0, y′(π) = 0';
+  return{q:`y″ + λy = 0,  ${s}\nWhich functions are the eigenfunctions?`,...mc(dir?'sin(nx)':'cos(nx)',[dir?'cos(nx)':'sin(nx)','e^(nx)','sinh(nx)']),hint:dir?'y(0) = 0 removes the cosine term, and y(π) = 0 forces λ = n².':'y′(0) = 0 removes the sine term, and y′(π) = 0 forces λ = n².'};}},
+{id:'pf',z:5,name:'Partial fractions',f(){
+  const a=rnd(1,3),b=a+rnd(1,2),A=rnd(1,3),B=rnd(1,3),et=n=>ec(n).replace('x)','t)'),T=(c,n)=>`${co(c)}${et(n)}`;
+  return{q:`Find L⁻¹{(${co(A+B)}s${Tm(-(A*b+B*a),'')}) / ((s − ${a})(s − ${b}))}`,...mc(`${T(A,a)} + ${T(B,b)}`,[`${T(B,a)} + ${T(A,b)}`,`${T(A,-a)} + ${T(B,-b)}`,`${A+B}${et(a+b)}`]),hint:`Split it into ${A}/(s − ${a}) + ${B}/(s − ${b}).`};}},
+{id:'ivp2',z:5,name:'Laplace: second order',f(){
+  const q=pick([1,4,9,16]),c=rnd(2,5);
+  return{q:`Take the Laplace transform of\ny″ + ${q}y = 0,  y(0) = ${c},  y′(0) = 0\nand solve for Y(s).`,...mc(`${c}s/(s² + ${q})`,[`${c}/(s² + ${q})`,`${c}s/(s² − ${q})`,`${q}s/(s² + ${c})`]),hint:`L{y″} = s²Y − s·y(0) − y′(0) = s²Y − ${c}s.`};}},
+{id:'wave',z:6,name:'Wave equation',num:1,f(){
+  const c=rnd(2,5),n=rnd(2,4);
+  return{q:`u_tt = ${c*c}u_xx on 0 < x < π, with u(0,t) = u(π,t) = 0.\nModes look like sin(nx)cos(ωt). Find ω for n = ${n}.`,num:c*n,hint:`Substituting gives ω² = ${c*c}n², so ω = ${c}n.`};}},
+{id:'lap',z:6,name:'Laplace equation',f(){
+  return{q:`u_xx + u_yy = 0 with u(0,y) = u(π,y) = 0.\nWhich separated solution fits?`,...mc('sin(nx)sinh(ny)',['sin(nx)sin(ny)','sin(nx)cos(ny)','sinh(nx)sinh(ny)']),hint:'X = sin(nx) fits the x-boundaries. Then Y″ = n²Y, so Y is sinh or cosh, not sin.'};}}
+];
+const ZN=['','Meadow of First Order · Ch. 1–2.3','Modeling Marsh · Ch. 2.7–2.8','Cave of Second Order · Ch. 3.1–3.4','Spring Forge · Ch. 3.5–3.9','Laplace Tower · Ch. 4','PDE Peak · Ch. 13'];
+const ZE=[[],['🐌','🦋','🐗'],['🦇','🕷️','🐲'],['👻','🧙‍♂️','🗿'],['🦅','🐉','🐺']];
+const WALL=['','🌲','🪨','🧊','⛰️'];
+const M=["##############","#.5....#..6..#","#....5.G.6...#","#...5..#...6.#","###G##########","#.4....#..3..#","#....4.G.3...#","#...4..#...3.#","##########G###","#..1...#.2...#","#.S..1.G...2.#","#.1....#....2#","##############"];
+ZE.length=0;ZE.push([],['🐌','🦋','🐗'],['🐸','🦆','🐊'],['🦇','🕷️','🐲'],['🤖','🐻','🦂'],['👻','🧙‍♂️','🗿'],['🦅','🐉','🐺']);
+WALL.length=0;WALL.push('','🌲','🌾','🪨','🔩','🧊','⛰️');
+const GZ={'10,7':1,'8,10':2,'6,7':3,'4,3':4,'2,7':5};
+const zoneOf=(r,c)=>r<=4?(c<7?5:6):r<=8?(c<7?4:3):(c<7?1:2);
+let P,mon,B,cur,stats={};
+function init(){P={r:10,c:2,hp:80,xp:0,st:0,cl:[0,0,0,0,0,0,0]};spawn();}
+function spawn(){mon={};M.forEach((row,r)=>[...row].forEach((ch,c)=>{if('123456'.includes(ch)){const z=+ch;mon[r+','+c]={z,e:pick(ZE[z]),alive:true,t:0};}}));}
+const lvl=()=>Math.floor((1+Math.sqrt(1+P.xp/6.25))/2),maxhp=()=>70+lvl()*10,PERKS=[[2,'Hints'],[3,'50/50 eliminator'],[4,'Bigger victory heal'],[5,'Shield: first mistake each battle is free'],[6,'Overcharge: double streak bonus']];
+const gOpen=k=>P.cl[GZ[k]]>=3&&lvl()>=GZ[k]+1;
+const acc=g=>{const s=stats[g.id]||[];return s.length?s.filter(Boolean).length/s.length:0;};
+
+function draw(){
+  let h='';
+  M.forEach((row,r)=>[...row].forEach((ch,c)=>{
+    const k=r+','+c,z=zoneOf(r,c);let s='';
+    if(P.r===r&&P.c===c)s='🧙';
+    else if(ch==='#')s=WALL[z];
+    else if(ch==='G'&&!gOpen(k))s='🚧';
+    else if(mon[k]&&mon[k].alive)s=mon[k].e;
+    h+=`<div class="t z${z}">${s}</div>`;}));
+  $('grid').innerHTML=h;
+  $('zone').textContent=ZN[zoneOf(P.r,P.c)];
+  const L=lvl(),lo=25*L*(L-1),hi=25*L*(L+1),nx=PERKS.find(q=>q[0]>L);
+  $('lv').textContent=L;$('xp').textContent=P.xp;$('st').textContent=P.st;
+  $('xpb').style.width=(P.xp-lo)/(hi-lo)*100+'%';$('xpl').textContent=`${P.xp-lo} / ${hi-lo} XP to level ${L+1}`;
+  $('perks').textContent='Perks: '+(PERKS.filter(q=>q[0]<=L).map(q=>q[1]).join(' · ')||'none yet')+(nx?`. Next at level ${nx[0]}: ${nx[1]}`:'');
+  $('php').style.width=Math.max(0,P.hp/maxhp()*100)+'%';
+  const zz=B?B.z:zoneOf(P.r,P.c);$('mt').textContent='Topic mastery · '+ZN[zz].split(' · ')[0];
+  $('mast').innerHTML=GEN.filter(g=>g.z===zz).map(g=>{const a=Math.round(acc(g)*100);return `<div class="m"><span>${g.name}</span><div class="bar"><i style="width:${a}%"></i></div><span>${a}%</span></div>`}).join('');
+}
+function msg(t){$('msg').textContent=t;}
+function mv(dr,dc){
+  if(B)return;const r=P.r+dr,c=P.c+dc,ch=(M[r]||'')[c];
+  if(!ch||ch==='#')return;
+  const k=r+','+c;
+  if(ch==='G'&&!gOpen(k)){const z=GZ[k];msg(P.cl[z]<3?'The gate is sealed. Defeat 3 monsters in this zone first.':`The gate needs level ${z+1}. Keep battling to level up.`);return;}
+  P.r=r;P.c=c;msg('');Object.values(mon).forEach(m=>{if(!m.alive&&--m.t<=0)m.alive=true;});draw();
+  if(mon[k]&&mon[k].alive)startBattle(k);
+}
+document.addEventListener('keydown',e=>{
+  if(B||e.target.tagName==='INPUT')return;
+  const m={ArrowUp:[-1,0],w:[-1,0],ArrowDown:[1,0],s:[1,0],ArrowLeft:[0,-1],a:[0,-1],ArrowRight:[0,1],d:[0,1]}[e.key];
+  if(m){e.preventDefault();mv(...m);}
+});
+document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>mv(...b.dataset.d.split(',').map(Number)));
+
+function startBattle(k){
+  const z=mon[k].z,hp=25+12*z;B={k,z,hp,max:hp,f:0,sh:0};
+  $('world').hidden=true;$('battle').hidden=false;$('foe').textContent=mon[k].e;
+  $('mname').textContent='Wild monster · '+ZN[z].split(' · ')[0];newQ();
+}
+function newQ(){
+  const pool=GEN.filter(g=>g.z===B.z),g=Math.random()<.6?pick(pool):pool.sort((a,b)=>acc(a)-acc(b))[0];
+  cur={g,done:false,...g.f()};
+  $('topic').textContent=g.name;$('q').textContent=cur.q;$('fb').textContent='';$('fb').className='';
+  $('next').hidden=true;$('ans').value='';$('hintb').hidden=lvl()<2;$('fifty').hidden=lvl()<3||!cur.opts||!!B.f;
+  $('ehp').style.width=B.hp/B.max*100+'%';draw();
+  if(cur.opts){$('numrow').hidden=true;$('opts').innerHTML='';
+    cur.opts.forEach(o=>{const b=document.createElement('button');b.className='opt ghost';b.textContent=o;b.onclick=()=>answer(o,b);$('opts').appendChild(b);});}
+  else{$('opts').innerHTML='';$('numrow').hidden=false;$('ans').focus();}
+}
+function num(s){s=s.trim().replace(/−/g,'-');const f=s.match(/^(-?\d*\.?\d+)\s*\/\s*(-?\d*\.?\d+)$/);return f?+f[1]/+f[2]:(s===''?NaN:Number(s));}
+function answer(v,btn){
+  if(cur.done)return;cur.done=true;
+  const good=cur.opts?v===cur.ans:Math.abs(num(v)-cur.num)<=.01;
+  (stats[cur.g.id]=stats[cur.g.id]||[]).push(good);if(stats[cur.g.id].length>8)stats[cur.g.id].shift();
+  const fb=$('fb'),ans=cur.opts?cur.ans:cur.num;
+  if(cur.opts)[...$('opts').children].forEach(b=>{if(b.textContent===cur.ans)b.classList.add('ok');else if(b===btn)b.classList.add('no');});
+  let win=false,faint=false;
+  if(good){
+    P.st++;const dmg=10+3*lvl()+Math.min(P.st,4)*(lvl()>=6?8:4),l0=lvl();B.hp-=dmg;P.xp+=8+2*B.z;
+    fb.className='ok-t';fb.textContent=`Direct hit for ${dmg}.`;
+    $('foe').classList.remove('hit');void $('foe').offsetWidth;$('foe').classList.add('hit');
+    
+    if(B.hp<=0){win=true;mon[B.k].alive=false;mon[B.k].t=40;P.cl[B.z]++;P.xp+=20;P.hp=Math.min(maxhp(),P.hp+(lvl()>=4?30:15));fb.textContent+=' Monster defeated!';}
+    if(lvl()>l0){P.hp=maxhp();const pk=PERKS.find(q=>q[0]===lvl());fb.textContent+=` Level up! You are level ${lvl()}${pk?', unlocked: '+pk[1]:''}.`;}
+  }else{
+    P.st=0;const sh=lvl()>=5&&!B.sh;if(sh)B.sh=1;else P.hp-=8+3*B.z;fb.className='no-t';
+    fb.textContent=`Not quite. Answer: ${ans}\nHint: ${cur.hint}`;
+    if(sh)fb.textContent+='\nShield absorbed the damage.';if(P.hp<=0){faint=true;fb.textContent+='\nYou fainted and wake up at camp.';}
+  }
+  $('ehp').style.width=Math.max(0,B.hp/B.max*100)+'%';draw();
+  const n=$('next');n.hidden=false;n.textContent=win?'Back to map':faint?'Wake up at camp':'Next question';
+  n.onclick=()=>{ if(win||faint)leave(win,faint);else newQ(); };
+  n.focus();
+}
+$('ans').addEventListener('keydown',e=>{if(e.key==='Enter')answer($('ans').value);});
+$('cast').onclick=()=>answer($('ans').value);
+$('run').onclick=()=>leave(false,false);
+function leave(win,faint){
+  const z=B.z;B=null;$('battle').hidden=true;$('world').hidden=false;
+  if(faint){P.hp=maxhp();P.r=10;P.c=2;P.st=0;msg('You rest at camp and recover. The monster is still waiting.');}
+  else if(win){
+    if(z===6&&P.cl[6]===3)msg('You conquered PDE Peak! Monsters respawn as you explore, so keep practicing.');
+    else if(P.cl[z]===3)msg(lvl()>=z+1?'A gate has opened to the next zone!':`Zone cleared! The next gate needs level ${z+1}.`);
+    else msg(P.cl[z]<3?`Monsters defeated in this zone: ${P.cl[z]} of 3.`:'Monster defeated. It respawns after a while.');
+  }
+  draw();
+}
+$('hintb').onclick=()=>{if(cur&&!cur.done){$('fb').className='';$('fb').textContent='Hint: '+cur.hint;}};
+$('fifty').onclick=()=>{if(!cur||cur.done||B.f||!cur.opts)return;B.f=1;$('fifty').hidden=true;[...$('opts').children].filter(b=>b.textContent!==cur.ans).slice(0,2).forEach(b=>b.hidden=true);};
+init();draw();
+</script></body></html>
+
+<!-- og file for prodigy game-->
